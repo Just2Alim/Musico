@@ -269,4 +269,27 @@ void main() {
     expect(find.text('Evening'), findsOneWidget);
     expect(music.libraryLoads, 1);
   });
+
+  testWidgets('search opens with and runs the requested artist query', (
+    tester,
+  ) async {
+    final music = _Music();
+    await _mount(
+      tester,
+      music,
+      const SearchScreen(initialQuery: 'Artist Name'),
+    );
+
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Artist Name'), findsOneWidget);
+    expect(music.requests.keys, contains('Artist Name'));
+  });
+
+  testWidgets('library can open directly on recent history', (tester) async {
+    final music = _Music();
+    await _mount(tester, music, const LibraryScreen(initialTabIndex: 2));
+
+    expect(find.text('История'), findsOneWidget);
+    expect(find.text('Пока здесь пусто'), findsOneWidget);
+  });
 }

@@ -10,7 +10,9 @@ import '../widgets/mini_player.dart';
 import '../widgets/track_artwork.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({Key? key}) : super(key: key);
+  const SearchScreen({super.key, this.initialQuery = ''});
+
+  final String initialQuery;
 
   @override
   _SearchScreenState createState() => _SearchScreenState();
@@ -39,6 +41,9 @@ class _SearchScreenState extends State<SearchScreen>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _searchController.addListener(_onSearchChanged);
+    if (widget.initialQuery.trim().isNotEmpty) {
+      _searchController.text = widget.initialQuery.trim();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final music = context.read<MusicDataProvider>();
@@ -246,6 +251,7 @@ class _SearchScreenState extends State<SearchScreen>
                 onPlayPause: () {
                   context.read<PlaybackCubit>().togglePlayPause();
                 },
+                onNext: () => context.read<PlaybackCubit>().playNext(),
               ),
             ),
         ],

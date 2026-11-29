@@ -126,6 +126,12 @@ class AppleMusicController extends ChangeNotifier {
 
   String _userFacingError(Object error) {
     final message = error.toString().toLowerCase();
+    if (message.contains('cors') || message.contains('failed to fetch')) {
+      return 'Apple Music сервер не отвечает браузеру. Проверьте CORS и развертывание функции в Supabase.';
+    }
+    if (message.contains('apple music setup failed (404)')) {
+      return 'Функция Apple Music не развернута в Supabase. Следуйте шагам из README.';
+    }
     if (message.contains('subscri') || message.contains('membership')) {
       return 'Для воспроизведения нужен активный Apple Music аккаунт.';
     }

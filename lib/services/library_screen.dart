@@ -6,7 +6,9 @@ import '../features/player/playback_cubit.dart';
 import '../providers/music_data_provider.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.initialTabIndex = 0});
+
+  final int initialTabIndex;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -20,7 +22,11 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this);
+    _tabs = TabController(
+      length: 3,
+      initialIndex: widget.initialTabIndex.clamp(0, 2),
+      vsync: this,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refresh();
     });

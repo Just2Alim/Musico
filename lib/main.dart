@@ -178,7 +178,9 @@ class MusicoApp extends StatelessWidget {
               GoRoute(
                 path: '/search',
                 name: 'search',
-                builder: (_, __) => const SearchScreen(),
+                builder: (_, state) => SearchScreen(
+                  initialQuery: state.uri.queryParameters['q'] ?? '',
+                ),
               ),
             ],
           ),
@@ -187,7 +189,13 @@ class MusicoApp extends StatelessWidget {
               GoRoute(
                 path: '/library',
                 name: 'library',
-                builder: (_, __) => const LibraryScreen(),
+                builder: (_, state) => LibraryScreen(
+                  initialTabIndex: switch (state.uri.queryParameters['tab']) {
+                    'favorites' => 1,
+                    'history' => 2,
+                    _ => 0,
+                  },
+                ),
               ),
             ],
           ),

@@ -1,14 +1,21 @@
 import 'dart:js_interop';
 
 import 'apple_music_gateway.dart';
+import '../../data/supabase_config.dart';
 
 AppleMusicGateway get appleMusicWebGateway => _AppleMusicWebGateway();
+
+@JS('window.musicoConfigureAppleMusic')
+external void _configureAppleMusic(String url, String key);
 
 @JS('window.musicoAppleMusic')
 external JSFunction get _webInvoke;
 
 class _AppleMusicWebGateway implements AppleMusicGateway {
   Future<JSAny?> _call(String method, [List<Object?> args = const []]) async {
+    if (method == 'authorize') {
+      _configureAppleMusic(SupabaseConfig.url, SupabaseConfig.anonKey);
+    }
     final promise = _webInvoke.callAsFunction(
       null,
       method.toJS,

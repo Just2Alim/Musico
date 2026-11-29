@@ -3,13 +3,14 @@ import '../themes/app_theme.dart';
 import '../core/responsive_breakpoints.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/player/playback_cubit.dart';
 import '../providers/music_data_provider.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/category_header.dart';
-import '../widgets/album_card.dart';
 import '../widgets/track_list_item.dart';
+import '../domain/recommendations/music_recommender.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -21,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _showAppBarBackground = false;
+  static const _recommender = MusicRecommender();
 
   @override
   void initState() {
@@ -71,6 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final musicProvider = Provider.of<MusicDataProvider>(context);
     final currentTrack = playback.currentTrack;
     final screenSize = MediaQuery.of(context).size;
+    final contentInset = screenSize.width > 1320
+        ? (screenSize.width - 1320) / 2
+        : 20.0;
 
     return Scaffold(
       backgroundColor: AppTheme.canvas,
@@ -122,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontSize: 22,
                         ),
                       ),
-                      titlePadding: EdgeInsets.only(left: 20, bottom: 16),
+                      titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
                     ),
                     actions: [
                       IconButton(
@@ -134,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onPressed: () => context.push('/venues'),
                       ),
                       IconButton(
+                        tooltip: 'Аккаунт и настройки',
                         icon: const Icon(
                           Icons.notifications_none,
                           color: Colors.white,
@@ -147,9 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Icons.settings_outlined,
                           color: Colors.white,
                         ),
-                        onPressed: () {
-                          // Settings action
-                        },
+                        onPressed: () => context.push('/account'),
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -157,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   // Main content
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: EdgeInsets.symmetric(horizontal: contentInset),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
                         // Recent Playlists (2x2 grid)
@@ -180,9 +184,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 32),
                         CategoryHeader(
                           title: 'Недавно прослушано',
-                          onSeeAllPressed: () {
-                            context.push('/library');
-                          },
+                          onSeeAllPressed: () =>
+                              context.go('/library?tab=history'),
                         ),
                         const SizedBox(height: 16),
                         _buildRecentlyPlayed(context),
@@ -190,13 +193,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Made For You
                         const SizedBox(height: 32),
                         CategoryHeader(
-                          title: 'Для вас',
-                          onSeeAllPressed: () {
-                            // Navigate to made for you screen
-                          },
+                          title: 'Подобрано для тебя',
+                          onSeeAllPressed: () => context.go('/search'),
                         ),
                         const SizedBox(height: 16),
-                        _buildMadeForYou(context),
+                        _buildRecommendations(context),
 
                         const SizedBox(height: 32),
                         const CategoryHeader(title: 'Каталог музыки'),
@@ -207,9 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 32),
                         CategoryHeader(
                           title: 'Популярные исполнители',
-                          onSeeAllPressed: () {
-                            // Navigate to artists screen
-                          },
+                          onSeeAllPressed: () => context.go('/search'),
                         ),
                         const SizedBox(height: 16),
                         _buildPopularArtists(context),
@@ -242,6 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPlayPause: () {
                   context.read<PlaybackCubit>().togglePlayPause();
                 },
+                onNext: () => context.read<PlaybackCubit>().playNext(),
               ),
             ),
         ],
@@ -259,14 +259,14 @@ class _HomeScreenState extends State<HomeScreen> {
         'icon': Icons.history,
       },
       {
-        'name': 'Популярные треки',
+        'name': 'Найти музыку',
         'color': Colors.orange[800],
-        'icon': Icons.trending_up,
+        'icon': Icons.search_rounded,
       },
       {
-        'name': 'Новые релизы',
+        'name': 'Мои плейлисты',
         'color': Colors.blue[600],
-        'icon': Icons.new_releases,
+        'icon': Icons.queue_music_rounded,
       },
     ];
 
@@ -282,42 +282,68 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         itemCount: items.length,
         itemBuilder: (context, index) {
-          return GestureDetector(
-            onTap: () {
-              if (index < 2) {
-                context.go('/library');
-              } else {
-                context.go('/search');
-              }
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                color: items[index]['color'] as Color?,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Row(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Icon(
-                      items[index]['icon'] as IconData,
-                      color: Colors.white,
-                      size: 30,
-                    ),
+          final color = items[index]['color'] as Color;
+          return Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              onTap: () {
+                switch (index) {
+                  case 0:
+                    context.go('/library?tab=favorites');
+                    break;
+                  case 1:
+                    context.go('/library?tab=history');
+                    break;
+                  case 2:
+                    context.go('/search');
+                    break;
+                  case 3:
+                    context.go('/library?tab=playlists');
+                    break;
+                }
+              },
+              borderRadius: BorderRadius.circular(18),
+              child: Ink(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
                   ),
-                  Expanded(
-                    child: Text(
-                      items[index]['name'] as String,
-                      style: const TextStyle(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      color.withValues(alpha: 0.86),
+                      color.withValues(alpha: 0.45),
+                    ],
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Icon(
+                        items[index]['icon'] as IconData,
                         color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                        size: 30,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: Text(
+                        items[index]['name'] as String,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ),
               ),
             ),
           );
@@ -353,18 +379,77 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Apple Music', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(
+                    'Apple Music',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  ),
                   SizedBox(height: 4),
-                  Text('Ищи чарты и слушай свою музыку', style: TextStyle(color: AppTheme.mutedText, fontSize: 12)),
+                  Text(
+                    'Поиск каталога и воспроизведение по подписке',
+                    style: TextStyle(color: AppTheme.mutedText, fontSize: 12),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.accent),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: AppTheme.accent,
+            ),
           ],
         ),
       ),
     ),
   );
+
+  Widget _buildRecommendations(BuildContext context) {
+    final provider = context.watch<MusicDataProvider>();
+    if (provider.isLoading && provider.tracks.isEmpty) {
+      return const SizedBox(
+        height: 176,
+        child: Center(child: CircularProgressIndicator(color: AppTheme.accent)),
+      );
+    }
+    final recommendations = _recommender.recommend(
+      candidates: provider.tracks,
+      favorites: provider.favoriteTracks,
+      recentlyPlayed: provider.recentlyPlayed,
+      limit: 10,
+    );
+    if (recommendations.isEmpty) {
+      return _DiscoveryPrompt(
+        title: provider.tracks.isEmpty
+            ? 'Каталог пока пуст'
+            : 'Добавь пару любимых треков',
+        subtitle: provider.tracks.isEmpty
+            ? 'Потяни вниз, чтобы обновить каталог.'
+            : 'Мы подберём музыку по любимым жанрам и артистам.',
+        icon: provider.tracks.isEmpty
+            ? Icons.library_music_outlined
+            : Icons.auto_awesome_rounded,
+        onTap: provider.tracks.isEmpty
+            ? () => unawaited(provider.loadAllData())
+            : () => context.go('/library'),
+      );
+    }
+    return SizedBox(
+      height: 222,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: recommendations.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, index) => _RecommendationCard(
+          recommendation: recommendations[index],
+          onTap: () async {
+            final id = recommendations[index].track['id'] as int?;
+            if (id == null) return;
+            await context.read<PlaybackCubit>().playTracks(provider.tracks, id);
+            if (context.mounted) context.push('/player/$id');
+          },
+        ),
+      ),
+    );
+  }
 
   Widget _buildRecentlyPlayed(BuildContext context) {
     final musicProvider = Provider.of<MusicDataProvider>(context);
@@ -399,46 +484,6 @@ class _HomeScreenState extends State<HomeScreen> {
             coverUrl: track['coverImageUrl'],
             onTap: () {
               context.push('/player/${track['id']}');
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildMadeForYou(BuildContext context) {
-    final musicProvider = Provider.of<MusicDataProvider>(context);
-    final playlists = musicProvider.featuredPlaylists;
-
-    if (musicProvider.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppTheme.accent),
-      );
-    }
-
-    if (playlists.isEmpty) {
-      return const Center(
-        child: Text(
-          'Подборки пока не добавлены',
-          style: TextStyle(color: AppTheme.mutedText),
-        ),
-      );
-    }
-
-    return SizedBox(
-      height: 200,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: playlists.length,
-        itemBuilder: (context, index) {
-          final playlist = playlists[index];
-          return AlbumCard(
-            id: playlist.id,
-            title: playlist.name,
-            subtitle: playlist.subtitle ?? 'Подборка Musico',
-            imageUrl: playlist.imageUrl,
-            onTap: () {
-              context.push('/playlist/${playlist.id}');
             },
           );
         },
@@ -509,31 +554,202 @@ class _HomeScreenState extends State<HomeScreen> {
         scrollDirection: Axis.horizontal,
         itemCount: artists.length,
         itemBuilder: (context, index) {
-          return Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 60,
-                  backgroundColor: AppTheme.elevatedSurface,
-                  child: Icon(
-                    Icons.person,
-                    size: 50,
-                    color: AppTheme.mutedText,
+          final artist = artists[index];
+          return SizedBox(
+            width: 132,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () =>
+                    context.go('/search?q=${Uri.encodeQueryComponent(artist)}'),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 12, bottom: 8),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 54,
+                        backgroundColor: AppTheme.elevatedSurface,
+                        child: const Icon(
+                          Icons.person,
+                          size: 44,
+                          color: AppTheme.mutedText,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        artist,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  artists[index],
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+              ),
             ),
           );
         },
       ),
     );
   }
+}
+
+class _RecommendationCard extends StatelessWidget {
+  const _RecommendationCard({
+    required this.recommendation,
+    required this.onTap,
+  });
+
+  final MusicRecommendation recommendation;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final track = recommendation.track;
+    final imageUrl = track['coverImageUrl'] as String?;
+    return SizedBox(
+      width: 244,
+      child: Material(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: imageUrl == null || imageUrl.isEmpty
+                          ? const _RecommendationArtwork()
+                          : Image.network(
+                              imageUrl,
+                              width: 58,
+                              height: 58,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const _RecommendationArtwork(),
+                            ),
+                    ),
+                    const Spacer(),
+                    IconButton.filled(
+                      tooltip: 'Воспроизвести ${track['name'] ?? 'трек'}',
+                      onPressed: onTap,
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppTheme.accent,
+                        foregroundColor: const Color(0xFF062016),
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 13),
+                Text(
+                  track['name'] as String? ?? 'Трек',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  track['artist'] as String? ?? 'Исполнитель',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.mutedText,
+                    fontSize: 12,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  recommendation.reason,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppTheme.accent, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendationArtwork extends StatelessWidget {
+  const _RecommendationArtwork();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 58,
+    height: 58,
+    child: ColoredBox(
+      color: AppTheme.elevatedSurface,
+      child: Icon(Icons.music_note_rounded, color: AppTheme.accent),
+    ),
+  );
+}
+
+class _DiscoveryPrompt extends StatelessWidget {
+  const _DiscoveryPrompt({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppTheme.surface,
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Icon(icon, color: AppTheme.accent, size: 30),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppTheme.mutedText,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_rounded, color: AppTheme.accent),
+          ],
+        ),
+      ),
+    ),
+  );
 }

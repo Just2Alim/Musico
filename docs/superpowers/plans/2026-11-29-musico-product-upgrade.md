@@ -52,9 +52,9 @@
 ### Task 4: Product design and discovery
 
 - [ ] Audit screens and redesign home, search, library, and full player with a cohesive mobile-first editorial system, useful hierarchy, and deliberate empty/loading/error states.
-- [ ] Add an explainable recommendation score from user favorites, genres and recent listens; exclude duplicates and use only Musico-licensed tracks unless played through MusicKit.
+- [x] Add an explainable recommendation score from user favorites, genres and recent listens; exclude duplicates and use only Musico-licensed tracks unless played through MusicKit.
 - [ ] Add refined transitions, artwork/like feedback, mini-player motion and reduced-motion behavior.
-- [ ] Fix inert navigation/actions and replace placeholders with working features or remove them.
+- [x] Fix inert home navigation/actions, artist search, mini-player next action, and track-name copy action.
 
 ### Task 5: Verification and delivery
 
@@ -66,4 +66,4 @@
 
 Implement a testable Dart gateway and dedicated Apple Music UI first; build the official web and iOS bridges against that contract. A user-owned Apple developer key and an active Apple Music subscription are external setup requirements. Do not claim native iOS testing while Xcode is unavailable.
 
-The local implementation is in place. Web token delivery remains unconfigured until the owner stores `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` as Supabase Edge Function secrets and deploys `music-kit-token`. On iOS, enable MusicKit for the explicit App ID matching the app bundle identifier. The web release build and focused Dart tests pass; physical iOS verification is pending a full Xcode install and device.
+The `music-kit-token` Edge Function is deployed and its CORS preflight responds correctly. Its token endpoint returns 503 until the owner stores `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` as Supabase Edge Function secrets; Apple Developer access is currently unavailable on this account. On iOS, enable MusicKit for the explicit App ID matching the app bundle identifier. The web release build and full Flutter test suite pass; physical iOS verification is pending developer access, a full Xcode setup and a device. The personalized home recommendations, query-aware artist search, library deep links, mini-player next action and copy-track action are implemented. Broad visual motion polish and full cross-screen redesign remain follow-up work rather than verified completion.

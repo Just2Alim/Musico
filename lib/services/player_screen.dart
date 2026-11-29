@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../themes/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'dart:ui';
+import 'package:flutter/services.dart';
 import '../providers/audio_player_provider.dart';
 import '../features/player/playback_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -230,19 +231,25 @@ class _PlayerScreenState extends State<PlayerScreen>
                       },
                     ),
                   ListTile(
-                    leading: const Icon(Icons.share, color: Colors.white),
+                    leading: const Icon(
+                      Icons.link_rounded,
+                      color: Colors.white,
+                    ),
                     title: const Text(
-                      'Поделиться',
+                      'Скопировать название трека',
                       style: TextStyle(color: Colors.white),
                     ),
-                    onTap: () {
-                      // Логика для функции "Поделиться"
+                    onTap: () async {
                       Navigator.pop(context);
+                      await Clipboard.setData(
+                        ClipboardData(
+                          text: '${track.name} — ${track.artist} · Musico',
+                        ),
+                      );
+                      if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Функция "Поделиться" будет доступна в ближайшем обновлении',
-                          ),
+                        const SnackBar(
+                          content: Text('Название трека скопировано'),
                         ),
                       );
                     },

@@ -114,6 +114,7 @@ Future<void> main() async {
               audioHandler: audioHandler,
             );
             unawaited(provider.loadShakeToSkipSetting());
+            unawaited(provider.loadAutoPlayNextSetting());
             return provider;
           },
         ),

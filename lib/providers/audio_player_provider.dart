@@ -113,6 +113,7 @@ class AudioPlayerAlternativeProvider
   int _currentTrackIndex = 0;
   bool _repeatEnabled = false;
   bool _shuffleEnabled = false;
+  bool _autoPlayNextEnabled = true;
   bool _shakeToSkipEnabled = false;
   bool _isDisposed = false;
   int? _loadingTrackId;
@@ -120,6 +121,8 @@ class AudioPlayerAlternativeProvider
   int _trackRequest = 0;
   int _favoriteRequest = 0;
   ShakeToSkipController? _shakeController;
+  Timer? _sleepTimer;
+  DateTime? _sleepTimerEndsAt;
   final List<StreamSubscription<dynamic>> _playerSubscriptions = [];
 
   // Getters
@@ -132,6 +135,15 @@ class AudioPlayerAlternativeProvider
   String get errorMessage => _errorMessage;
   bool get repeatEnabled => _repeatEnabled;
   bool get shuffleEnabled => _shuffleEnabled;
+  bool get autoPlayNextEnabled => _autoPlayNextEnabled;
+  bool get sleepTimerActive => _sleepTimer?.isActive ?? false;
+  Duration? get sleepTimerRemaining {
+    final endsAt = _sleepTimerEndsAt;
+    if (!sleepTimerActive || endsAt == null) return null;
+    final remaining = endsAt.difference(DateTime.now());
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
+
   bool get shakeToSkipEnabled => _shakeToSkipEnabled;
   List<Track> get playlist => List.unmodifiable(_playlist);
   int get currentTrackIndex => _currentTrackIndex;
@@ -141,6 +153,51 @@ class AudioPlayerAlternativeProvider
     if (preferences.getBool('shake_to_skip_enabled') == true) {
       await setShakeToSkipEnabled(true, persist: false);
     }
+  }
+
+  Future<void> loadAutoPlayNextSetting() async {
+    final preferences = await SharedPreferences.getInstance();
+    _autoPlayNextEnabled =
+        preferences.getBool('auto_play_next_enabled') ?? true;
+    notifyListeners();
+  }
+
+  Future<void> setAutoPlayNextEnabled(bool enabled) async {
+    if (_autoPlayNextEnabled == enabled) return;
+    _autoPlayNextEnabled = enabled;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('auto_play_next_enabled', enabled);
+    notifyListeners();
+  }
+
+  void startSleepTimer(Duration duration) {
+    if (duration <= Duration.zero) {
+      cancelSleepTimer();
+      return;
+    }
+    _sleepTimer?.cancel();
+    _sleepTimerEndsAt = DateTime.now().add(duration);
+    _sleepTimer = Timer(duration, () async {
+      _sleepTimer = null;
+      _sleepTimerEndsAt = null;
+      try {
+        await _audioHandler.pause();
+        _isPlaying = false;
+      } catch (error) {
+        _errorMessage = 'Не удалось остановить воспроизведение по таймеру.';
+        debugPrint('Sleep timer pause failed (${error.runtimeType}).');
+      }
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  void cancelSleepTimer() {
+    if (!sleepTimerActive) return;
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepTimerEndsAt = null;
+    notifyListeners();
   }
 
   Future<void> setShakeToSkipEnabled(
@@ -201,7 +258,6 @@ class AudioPlayerAlternativeProvider
             break;
           case PlayerState.completed:
             _isPlaying = false;
-            recordListening(completed: true);
             break;
           case PlayerState.disposed:
             break;
@@ -231,7 +287,7 @@ class AudioPlayerAlternativeProvider
 
   void _updatePlaybackHandlers() {
     _playerSubscriptions.add(
-      _audioPlayer.onPlayerComplete.listen((_) {
+      _audioPlayer.onPlayerComplete.listen((_) async {
         if (_isDisposed) return;
         recordListening(completed: true);
 
@@ -239,10 +295,11 @@ class AudioPlayerAlternativeProvider
           // Повтор одного трека
           _audioHandler.seek(Duration.zero);
           _audioHandler.play();
-        } else if (_playlist.isNotEmpty) {
+        } else if (_playlist.isNotEmpty && _autoPlayNextEnabled) {
           // Если воспроизводится плейлист, переходим к следующему треку
           playNextTrack();
         } else {
+          await _audioHandler.stop();
           _isPlaying = false;
           notifyListeners();
         }
@@ -722,6 +779,7 @@ class AudioPlayerAlternativeProvider
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
+    _sleepTimer?.cancel();
     try {
       print('Освобождение ресурсов AudioPlayer');
       for (final subscription in _playerSubscriptions) {

@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeProvider extends ChangeNotifier {
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.dark;
   Locale _locale = const Locale('ru');
   ThemeMode get themeMode => _themeMode;
   Locale get locale => _locale;
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    _themeMode = ThemeMode.values[prefs.getInt('themeMode') ?? 0];
+    _themeMode =
+        ThemeMode.values[prefs.getInt('themeMode') ?? ThemeMode.dark.index];
     final languageCode = prefs.getString('app_locale') ?? 'ru';
     _locale = switch (languageCode) {
       'en' => const Locale('en'),

@@ -51,14 +51,19 @@
 
 ### Task 4: Product design and discovery
 
-- [ ] Audit screens and redesign home, search, library, and full player with a cohesive mobile-first editorial system, useful hierarchy, and deliberate empty/loading/error states.
+- [ ] Finish a full visual redesign of every screen; the current home, search, library, account, Apple Music and player flows have been audited and the main mobile layouts checked, but a unified visual redesign is still follow-up work.
 - [x] Add an explainable recommendation score from user favorites, genres and recent listens; exclude duplicates and use only Musico-licensed tracks unless played through MusicKit.
 - [ ] Add refined transitions, artwork/like feedback, mini-player motion and reduced-motion behavior.
 - [x] Fix inert home navigation/actions, artist search, mini-player next action, and track-name copy action.
+- [x] Remove invented account metrics and inactive premium/backup/export/quality controls; calculate account summaries from the actual library, make cache clearing preserve library data, and connect theme/autoplay settings to their providers.
+- [x] Add persistent auto-play-next preference, avoid duplicate completion history records, and add a timer that stops playback after a selected interval or at track end.
+- [x] Ignore stale Apple Music search responses so earlier slow requests cannot replace newer results.
 
 ### Task 5: Verification and delivery
 
-- [ ] Run formatter, analyzer, full test coverage, web release build, Android debug build and available integration checks.
+- [x] Run formatter, full test suite, web release build and targeted analyzer checks. Changed-file analysis has no errors/warnings; the existing project still reports info-level lint messages.
+- [x] Build the Android debug APK and launch it on the connected Android 15 emulator; verified the home screen opens and fixed the default theme mismatch discovered during the smoke check.
+- [ ] Verify iOS native MusicKit on a physical iPhone after Xcode and Apple Developer access are available.
 - [ ] Validate MusicKit playback with the user's authorized Apple Music account on supported platforms when credentials and device are available.
 - [ ] Update docs with verified platform boundaries; commit and push each independently verified slice.
 
@@ -66,4 +71,4 @@
 
 Implement a testable Dart gateway and dedicated Apple Music UI first; build the official web and iOS bridges against that contract. A user-owned Apple developer key and an active Apple Music subscription are external setup requirements. Do not claim native iOS testing while Xcode is unavailable.
 
-The `music-kit-token` Edge Function is deployed and its CORS preflight responds correctly. Its token endpoint returns 503 until the owner stores `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` as Supabase Edge Function secrets; Apple Developer access is currently unavailable on this account. On iOS, enable MusicKit for the explicit App ID matching the app bundle identifier. The web release build and full Flutter test suite pass; physical iOS verification is pending developer access, a full Xcode setup and a device. The personalized home recommendations, query-aware artist search, library deep links, mini-player next action and copy-track action are implemented. Broad visual motion polish and full cross-screen redesign remain follow-up work rather than verified completion.
+The `music-kit-token` Edge Function is deployed and its CORS preflight responds correctly. Its token endpoint returns 503 until the owner stores `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` as Supabase Edge Function secrets; Apple Developer access is currently unavailable on this account. On iOS, enable MusicKit for the explicit App ID matching the app bundle identifier. The web release build and all 190 Flutter tests pass; mobile web was visually checked at 390 px with reduced-motion emulation and no browser console errors, and the Android debug app launches on an Android 15 emulator. Physical iOS execution remains pending Xcode, Apple Developer access and an iPhone. The personalized home recommendations, query-aware artist search, library deep links, mini-player next action, cache handling, account summary, autoplay and sleep timer are implemented. Broad visual motion polish and a full cross-screen redesign remain follow-up work rather than verified completion.

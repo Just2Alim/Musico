@@ -30,6 +30,8 @@ class LocalMusicCache {
   Future<void> saveTracks(List<Map<String, dynamic>> tracks) =>
       _box.put('tracks', jsonEncode(tracks));
 
+  Future<void> clearCatalogCache() => _box.delete('tracks');
+
   Future<void> saveFavorites(String userId, List<Map<String, dynamic>> rows) =>
       _box.put('favorites:$userId', jsonEncode(rows));
 

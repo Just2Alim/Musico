@@ -33,6 +33,28 @@ void main() {
     expect(LocalMusicCache().readTracks(), isEmpty);
   });
 
+  test(
+    'clears only the catalog cache and preserves account library data',
+    () async {
+      final cache = LocalMusicCache();
+      await cache.saveTracks([
+        {'id': 1, 'name': 'Cached track'},
+      ]);
+      await cache.saveFavorites('user-a', [
+        {'id': 2, 'name': 'Favorite'},
+      ]);
+      await cache.saveHistory('user-a', [
+        {'id': 3, 'name': 'Recent'},
+      ]);
+
+      await cache.clearCatalogCache();
+
+      expect(cache.readTracks(), isEmpty);
+      expect(cache.readFavorites('user-a').single['id'], 2);
+      expect(cache.readHistory('user-a').single['id'], 3);
+    },
+  );
+
   test('keeps cached favorites and history separated by account', () async {
     final cache = LocalMusicCache();
     await cache.saveFavorites('user-a', [

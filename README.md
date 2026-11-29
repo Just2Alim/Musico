@@ -8,19 +8,19 @@ Musico — музыкальный проигрыватель с каталого
 
 ### Экраны
 
-1. Главная — подборки, недавно прослушанное и рекомендации.
+1. Главная — быстрые переходы к библиотеке, Apple Music, недавно прослушанное и персональные рекомендации по жанрам и избранному.
 2. Поиск — треки, исполнители и плейлисты; поиск с задержкой ввода.
-3. Плеер — обложка, позиция, play/pause, предыдущий/следующий, shuffle/repeat, избранное.
+3. Плеер — обложка, позиция, play/pause, предыдущий/следующий, shuffle/repeat, избранное и таймер сна (по времени или до конца текущего трека).
 4. Медиатека — плейлисты, избранное, история.
 5. Плейлист — список треков и запуск композиции.
-6. Аккаунт — профиль, настройки темы и выход.
+6. Аккаунт — профиль, статистика из реальной библиотеки, настройки темы и воспроизведения, очистка временного кэша и выход.
 7. Вход и регистрация — Supabase Auth по email/password.
 
 ## Архитектура и выбранные технологии
 
 - **Presentation:** `lib/screens`, `lib/services`, `lib/widgets`; Flutter Material 3, светлая/тёмная темы, адаптивная компоновка и списки `ListView.builder`.
 - **Domain/data boundary:** доменные сущности и use case площадок обращаются к абстракции `VenueRepository`; `MusicRepository` реализует её через Supabase. `SupabaseConfig` и `LocalMusicCache` изолируют backend-конфигурацию и Hive.
-- **Backend:** Supabase Auth и Realtime используют Supabase Flutter SDK; каталог загружается прямым HTTP-запросом к PostgREST `/rest/v1/tracks`, с publishable key и пользовательским access token при входе. Storage URL находятся в записях треков, пользовательские таблицы защищены RLS. Firebase и старый локальный GraphQL backend не используются приложением.
+- **Backend:** Supabase Auth и Realtime используют Supabase Flutter SDK; каталог загружается прямым HTTP-запросом к PostgREST `/rest/v1/tracks`, с publishable key и пользовательским access token при входе. Storage URL находятся в записях треков, пользовательские таблицы защищены RLS. Firebase и старый локальный GraphQL backend не используются приложением. Если запускать legacy сервер отдельно, ему нужен `JWT_SECRET` длиной не менее 32 символов; встроенного пароля по умолчанию нет.
 - **Внедрение зависимостей:** `get_it` регистрирует `MusicRepository`, HTTP client, Hive cache и фабрики use case/provider; Provider управляет состояниями и передаёт зависимости виджетам.
 - **Состояние:** Provider управляет данными каталога и внедрением зависимостей; `PlaybackCubit` — единственный интерфейсный источник состояния плеера и маршрутизирует команды к аудио-движку.
 - **Сеть:** каталог получает REST/JSON через `http`; Track, Playlist и Venue генерируют JSON-сериализацию через `json_serializable`. Запросы ограничены по времени, каталог разбит на страницы, ошибки сохраняются как состояние.
@@ -121,6 +121,8 @@ flutter test --coverage
 ## Apple Music
 
 Musico has an Apple Music screen at `/apple-music`. The iOS client uses MusicKit; the web client loads Apple's hosted MusicKit JS SDK. Users authorize Apple directly inside the platform flow; Musico never receives Apple account passwords. Full catalog playback requires Apple Music access and an active subscription.
+
+На главной и в аккаунте рекомендации и статистика рассчитываются по каталогу Musico и фактической истории/избранному пользователя; искусственные значения не подставляются. Очистка кэша удаляет только временный кэш каталога и изображений, сохраняя медиатеку и историю.
 
 Before enabling the web client, deploy the `music-kit-token` Supabase Edge Function and store these values as Edge Function secrets (never in `.env.local`, Flutter defines, or Git):
 

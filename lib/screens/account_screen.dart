@@ -7,10 +7,13 @@ import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../features/player/playback_cubit.dart';
 import '../data/theme_provider.dart';
 import '../data/supabase_config.dart';
 import '../data/device_info_service.dart';
+import '../data/local_music_cache.dart';
+import '../providers/music_data_provider.dart';
 import '../providers/audio_player_provider.dart';
 import '../widgets/mini_player.dart';
 
@@ -41,24 +44,15 @@ class _AccountScreenState extends State<AccountScreen>
 
   // Данные для статистики
   Map<String, dynamic> _userStats = {
-    'totalListened': 0,
     'favoriteGenres': <String, int>{},
     'topArtists': <String, int>{},
-    'listeningByDay': <String, int>{},
     'playlistsCount': 0,
     'favoritesCount': 0,
     'recentlyPlayedCount': 0,
   };
 
   // Настройки пользователя
-  Map<String, dynamic> _userSettings = {
-    'language': 'Русский',
-    'darkMode': true,
-    'audioQuality': 'Высокое качество',
-    'downloadOverMobile': false,
-    'showExplicitContent': true,
-    'autoPlayNext': true,
-  };
+  Map<String, dynamic> _userSettings = {'language': 'Русский'};
 
   bool _isLoading = true;
 
@@ -89,6 +83,7 @@ class _AccountScreenState extends State<AccountScreen>
   void _loadUserData() async {
     try {
       final userId = await _getCurrentUserId();
+      if (!mounted) return;
       if (userId == null) {
         setState(() {
           _isLoading = false;
@@ -123,10 +118,6 @@ class _AccountScreenState extends State<AccountScreen>
 
           // Если есть настройки, заполняем их
           _userSettings['language'] = _mapLanguage(userData['language']);
-          _userSettings['darkMode'] = userData['dark_mode'] ?? true;
-          _userSettings['audioQuality'] = _mapAudioQuality(
-            userData['audio_quality'],
-          );
 
           _isLoading = false;
         });
@@ -136,7 +127,8 @@ class _AccountScreenState extends State<AccountScreen>
         });
       }
     } catch (e) {
-      print('Ошибка загрузки данных профиля: $e');
+      if (!mounted) return;
+      debugPrint('Could not load profile (${e.runtimeType}).');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Произошла ошибка: $e')));
@@ -160,68 +152,44 @@ class _AccountScreenState extends State<AccountScreen>
     }
   }
 
-  // Преобразование кода качества аудио в читаемое название
-  String _mapAudioQuality(String? quality) {
-    switch (quality) {
-      case 'low':
-        return 'Низкое качество';
-      case 'normal':
-        return 'Стандартное качество';
-      case 'high':
-        return 'Высокое качество';
-      default:
-        return 'Высокое качество';
-    }
-  }
-
   // Получение статистики пользователя
   void _fetchUserStatistics() async {
     try {
       final userId = await _getCurrentUserId();
       if (userId == null) return;
-
-      // Генерируем демо-данные для статистики (в реальном приложении они будут из API)
+      final music = context.read<MusicDataProvider>();
+      await Future.wait([
+        music.loadUserPlaylists(),
+        music.loadFavoriteTracks(),
+        music.loadRecentlyPlayed(),
+      ]);
+      if (!mounted) return;
+      final favorites = music.favoriteTracks;
+      final history = music.recentlyPlayed;
       setState(() {
-        // Общее время прослушивания (в часах)
-        _userStats['totalListened'] = 0;
-
-        // Любимые жанры
-        _userStats['favoriteGenres'] = {
-          'Поп': 0,
-          'Рок': 0,
-          'Хип-хоп': 0,
-          'Электроника': 0,
-          'Джаз': 0,
+        _userStats = {
+          'favoriteGenres': _countValues(favorites, 'genre'),
+          'topArtists': _countValues(history, 'artist'),
+          'playlistsCount': music.userPlaylists.length,
+          'favoritesCount': favorites.length,
+          'recentlyPlayedCount': history.length,
         };
-
-        // Топ исполнителей
-        _userStats['topArtists'] = {
-          'Ed Sheeran': 0,
-          'Imagine Dragons': 0,
-          'The Weeknd': 0,
-          'Billie Eilish': 0,
-          'Queen': 0,
-        };
-
-        // Прослушивания по дням недели
-        _userStats['listeningByDay'] = {
-          'Пн': 0,
-          'Вт': 0,
-          'Ср': 0,
-          'Чт': 0,
-          'Пт': 0,
-          'Сб': 0,
-          'Вс': 0,
-        };
-
-        // Количество плейлистов, избранного и недавно прослушанного
-        _userStats['playlistsCount'] = 0;
-        _userStats['favoritesCount'] = 0;
-        _userStats['recentlyPlayedCount'] = 0;
       });
     } catch (e) {
-      print('Ошибка загрузки статистики: $e');
+      debugPrint('Could not load account library summary (${e.runtimeType}).');
     }
+  }
+
+  Map<String, int> _countValues(List<Map<String, dynamic>> tracks, String key) {
+    final counts = <String, int>{};
+    for (final track in tracks) {
+      final value = track[key];
+      if (value is! String || value.trim().isEmpty) continue;
+      counts.update(value.trim(), (count) => count + 1, ifAbsent: () => 1);
+    }
+    final entries = counts.entries.toList()
+      ..sort((first, second) => second.value.compareTo(first.value));
+    return Map.fromEntries(entries.take(5));
   }
 
   void _toggleEditMode() {
@@ -243,10 +211,44 @@ class _AccountScreenState extends State<AccountScreen>
   }
 
   Future<void> _saveProfile() async {
-    // Проверяем, что поля не пустые
-    if (_nameController.text.isEmpty || _emailController.text.isEmpty) {
+    final displayName = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    if (displayName.isEmpty || email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Имя и email не могут быть пустыми')),
+        const SnackBar(content: Text('Имя и email не могут быть пустыми.')),
+      );
+      return;
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Проверьте формат email.')));
+      return;
+    }
+    final passwordValues = [
+      _currentPasswordController.text,
+      _newPasswordController.text,
+      _confirmPasswordController.text,
+    ];
+    final changingPassword = passwordValues.any((value) => value.isNotEmpty);
+    if (changingPassword && passwordValues.any((value) => value.isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Заполните все поля смены пароля.')),
+      );
+      return;
+    }
+    if (changingPassword &&
+        _newPasswordController.text != _confirmPasswordController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Новые пароли не совпадают.')),
+      );
+      return;
+    }
+    if (changingPassword && _newPasswordController.text.length < 8) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Новый пароль должен быть не короче 8 символов.'),
+        ),
       );
       return;
     }
@@ -260,50 +262,40 @@ class _AccountScreenState extends State<AccountScreen>
       if (!SupabaseConfig.isConfigured)
         throw StateError('Supabase is not configured.');
       final client = Supabase.instance.client;
+      final emailChanged = client.auth.currentUser?.email != email;
+      if (changingPassword) {
+        final currentEmail = client.auth.currentUser?.email;
+        if (currentEmail == null) {
+          throw StateError(
+            'Смена пароля доступна для аккаунта с email и паролем.',
+          );
+        }
+        await client.auth.signInWithPassword(
+          email: currentEmail,
+          password: _currentPasswordController.text,
+        );
+        await client.auth.updateUser(
+          UserAttributes(password: _newPasswordController.text),
+        );
+        if (!mounted) return;
+      }
       await client.auth.updateUser(
-        UserAttributes(
-          email: _emailController.text.trim(),
-          data: {'display_name': _nameController.text.trim()},
-        ),
+        UserAttributes(email: email, data: {'display_name': displayName}),
       );
       await client.from('profiles').upsert({
         'id': client.auth.currentUser!.id,
-        'display_name': _nameController.text.trim(),
+        'display_name': displayName,
         'avatar_url': _imageUrlController.text.trim().isEmpty
             ? null
             : _imageUrlController.text.trim(),
         'language': _getLanguageCode(_userSettings['language']),
-        'dark_mode': _userSettings['darkMode'],
-        'audio_quality': _getAudioQualityCode(_userSettings['audioQuality']),
       });
 
-      // Если нужно обновить пароль
-      if (_currentPasswordController.text.isNotEmpty &&
-          _newPasswordController.text.isNotEmpty &&
-          _confirmPasswordController.text.isNotEmpty) {
-        // Проверяем, что новые пароли совпадают
-        if (_newPasswordController.text != _confirmPasswordController.text) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Новые пароли не совпадают')));
-          setState(() {
-            _isLoading = false;
-          });
-          return;
-        }
-
-        // Обновляем пароль
-        await client.auth.updateUser(
-          UserAttributes(password: _newPasswordController.text),
-        );
-      }
-
-      // Обновляем настройки пользователя
-
       // Обновляем данные в UI
+      if (!mounted) return;
       setState(() {
-        _userName = _nameController.text;
-        _userEmail = _emailController.text;
+        _userName = displayName;
+        _userEmail = client.auth.currentUser?.email;
         if (_imageUrlController.text.isNotEmpty) {
           _profileImageUrl = _imageUrlController.text;
         }
@@ -311,16 +303,23 @@ class _AccountScreenState extends State<AccountScreen>
         _isLoading = false;
       });
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Профиль успешно обновлен')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            emailChanged
+                ? 'Профиль обновлён. Подтверди новый email по ссылке из письма.'
+                : 'Профиль успешно обновлён.',
+          ),
+        ),
+      );
 
       // Очистить поля пароля
       _currentPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
     } catch (e) {
-      print('Ошибка сохранения профиля: $e');
+      if (!mounted) return;
+      debugPrint('Could not save profile (${e.runtimeType}).');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Произошла ошибка: $e')));
@@ -341,20 +340,6 @@ class _AccountScreenState extends State<AccountScreen>
         return 'kk';
       default:
         return 'ru';
-    }
-  }
-
-  // Получение кода качества аудио из читаемого названия
-  String _getAudioQualityCode(String quality) {
-    switch (quality) {
-      case 'Низкое качество':
-        return 'low';
-      case 'Стандартное качество':
-        return 'normal';
-      case 'Высокое качество':
-        return 'high';
-      default:
-        return 'high';
     }
   }
 
@@ -449,67 +434,6 @@ class _AccountScreenState extends State<AccountScreen>
   }
 
   // Визуализация прослушиваний по дням недели
-  Widget _buildWeeklyListeningVisualization() {
-    final Map<String, int> data =
-        _userStats['listeningByDay'] as Map<String, int>;
-    final List<Color> colors = [
-      AppTheme.accent.withValues(alpha: 0.32),
-      AppTheme.accent.withValues(alpha: 0.42),
-      AppTheme.accent.withValues(alpha: 0.52),
-      AppTheme.accent.withValues(alpha: 0.62),
-      AppTheme.accent.withValues(alpha: 0.72),
-      AppTheme.accent.withValues(alpha: 0.84),
-      AppTheme.accent,
-    ];
-    final int maxValue = max(1, data.values.reduce(max));
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: data.entries.map((entry) {
-        final int index = data.keys.toList().indexOf(entry.key);
-        final double percentage = entry.value / maxValue;
-
-        return Column(
-          children: [
-            Container(
-              width: 30,
-              height: 100,
-              margin: EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                color: AppTheme.elevatedSurface,
-              ),
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: percentage,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
-                    color: colors[index % colors.length],
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              entry.key,
-              style: TextStyle(color: AppTheme.mutedText, fontSize: 12),
-            ),
-            SizedBox(height: 4),
-            Text(
-              entry.value.toString(),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        );
-      }).toList(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final playback = context.watch<PlaybackCubit>().state;
@@ -887,16 +811,6 @@ class _AccountScreenState extends State<AccountScreen>
                 color: Colors.amber,
               ),
               SizedBox(height: 10),
-              _buildInfoTile(
-                icon: Icons.access_time,
-                title: 'Часов музыки прослушано',
-                value: _userStats['totalListened'].toString(),
-                color: AppTheme.accent,
-              ),
-
-              // Карточка Premium подписки
-              SizedBox(height: 30),
-              _buildPremiumCard(),
             ],
           ),
 
@@ -923,6 +837,7 @@ class _AccountScreenState extends State<AccountScreen>
   // Таб статистики
   Widget _buildStatsTab() {
     final artists = _userStats['topArtists'] as Map<String, int>;
+    final genres = _userStats['favoriteGenres'] as Map<String, int>;
 
     return ListView(
       padding: EdgeInsets.all(16),
@@ -941,42 +856,22 @@ class _AccountScreenState extends State<AccountScreen>
           children: [
             Expanded(
               child: _buildStatCard(
-                title: 'Часов',
-                value: _userStats['totalListened'].toString(),
-                icon: Icons.access_time,
-                color: Colors.orange,
+                title: 'В избранном',
+                value: _userStats['favoritesCount'].toString(),
+                icon: Icons.favorite_outline,
+                color: Colors.pinkAccent,
               ),
             ),
             SizedBox(width: 16),
             Expanded(
               child: _buildStatCard(
-                title: 'Треков',
+                title: 'В истории',
                 value: _userStats['recentlyPlayedCount'].toString(),
                 icon: Icons.music_note,
                 color: AppTheme.accent,
               ),
             ),
           ],
-        ),
-
-        // График прослушиваний по дням недели
-        SizedBox(height: 30),
-        Text(
-          'Активность по дням недели',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 16),
-        Container(
-          padding: EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: _buildWeeklyListeningVisualization(),
         ),
 
         // Диаграмма жанров
@@ -996,7 +891,12 @@ class _AccountScreenState extends State<AccountScreen>
             color: AppTheme.surface,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: _buildGenresVisualization(),
+          child: genres.isEmpty
+              ? const Text(
+                  'Добавь треки в избранное, чтобы увидеть любимые жанры.',
+                  style: TextStyle(color: AppTheme.mutedText),
+                )
+              : _buildGenresVisualization(),
         ),
 
         // Топ исполнителей
@@ -1010,55 +910,32 @@ class _AccountScreenState extends State<AccountScreen>
           ),
         ),
         SizedBox(height: 16),
-        Column(
-          children: artists.entries.map((entry) {
-            return _buildArtistListItem(name: entry.key, count: entry.value);
-          }).toList(),
-        ),
-
-        // Рекомендации на основе статистики
-        SizedBox(height: 30),
-        Text(
-          'Рекомендации для вас',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 16),
-        _buildRecommendationCard(),
-        SizedBox(height: 16),
-        _buildDiscoverWeeklyCard(),
-
-        // Кнопка экспорта статистики
-        SizedBox(height: 30),
-        ElevatedButton.icon(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Экспорт статистики будет доступен в ближайшем обновлении',
-                ),
-              ),
-            );
-          },
-          icon: Icon(Icons.download),
-          label: Text('Экспортировать статистику'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.surface,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+        if (artists.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Text(
+              'История пока пуста. После прослушивания здесь появятся исполнители.',
+              style: TextStyle(color: AppTheme.mutedText),
             ),
+          )
+        else
+          ...artists.entries.map(
+            (entry) =>
+                _buildArtistListItem(name: entry.key, count: entry.value),
           ),
-        ),
       ],
     );
   }
 
   // Таб настроек
   Widget _buildSettingsTab() {
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDarkTheme = switch (themeProvider.themeMode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system =>
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+    };
     return ListView(
       padding: EdgeInsets.all(16),
       children: [
@@ -1091,14 +968,9 @@ class _AccountScreenState extends State<AccountScreen>
         _buildSwitchTile(
           icon: Icons.dark_mode,
           title: 'Темная тема',
-          value: _userSettings['darkMode'],
+          value: isDarkTheme,
           onChanged: (bool value) {
-            setState(() {
-              _userSettings['darkMode'] = value;
-            });
-            context.read<ThemeProvider>().setTheme(
-              value ? ThemeMode.dark : ThemeMode.light,
-            );
+            themeProvider.setTheme(value ? ThemeMode.dark : ThemeMode.light);
           },
         ),
 
@@ -1113,46 +985,17 @@ class _AccountScreenState extends State<AccountScreen>
           ),
         ),
         SizedBox(height: 16),
-        _buildSettingsTile(
-          icon: Icons.high_quality,
-          title: 'Качество аудио',
-          value: _userSettings['audioQuality'],
-          onTap: () {
-            _showAudioQualityDialog();
-          },
-        ),
-        SizedBox(height: 10),
-        _buildSwitchTile(
-          icon: Icons.network_cell,
-          title: 'Загружать через мобильную сеть',
-          value: _userSettings['downloadOverMobile'],
-          onChanged: (bool value) {
-            setState(() {
-              _userSettings['downloadOverMobile'] = value;
-            });
-          },
-        ),
-        SizedBox(height: 10),
-        _buildSwitchTile(
-          icon: Icons.explicit,
-          title: 'Показывать эксплицитный контент',
-          value: _userSettings['showExplicitContent'],
-          onChanged: (bool value) {
-            setState(() {
-              _userSettings['showExplicitContent'] = value;
-            });
-          },
-        ),
-        SizedBox(height: 10),
-        _buildSwitchTile(
-          icon: Icons.fast_forward,
-          title: 'Автоматически воспроизводить следующий трек',
-          value: _userSettings['autoPlayNext'],
-          onChanged: (bool value) {
-            setState(() {
-              _userSettings['autoPlayNext'] = value;
-            });
-          },
+        Consumer<AudioPlayerAlternativeProvider>(
+          builder: (context, player, _) => SwitchListTile(
+            secondary: const Icon(Icons.fast_forward, color: AppTheme.accent),
+            title: const Text(
+              'Автоматически включать следующий трек',
+              style: TextStyle(color: Colors.white),
+            ),
+            value: player.autoPlayNextEnabled,
+            onChanged: player.setAutoPlayNextEnabled,
+            activeColor: AppTheme.accent,
+          ),
         ),
 
         // Дополнительные настройки
@@ -1173,7 +1016,7 @@ class _AccountScreenState extends State<AccountScreen>
             future: DeviceInfoService().batteryLevel(),
             builder: (context, snapshot) => Text(
               snapshot.hasError || snapshot.data == null
-                  ? 'Только Android'
+                  ? 'Недоступно'
                   : '${snapshot.data}%',
               style: TextStyle(color: AppTheme.mutedText),
             ),
@@ -1202,25 +1045,8 @@ class _AccountScreenState extends State<AccountScreen>
         _buildActionTile(
           icon: Icons.delete,
           title: 'Очистить кэш',
-          subtitle: 'Освободите место на устройстве',
-          onTap: () {
-            _showClearCacheDialog();
-          },
-        ),
-        SizedBox(height: 10),
-        _buildActionTile(
-          icon: Icons.backup,
-          title: 'Резервное копирование данных',
-          subtitle: 'Сохраните плейлисты и настройки',
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Резервное копирование будет доступно в ближайшем обновлении',
-                ),
-              ),
-            );
-          },
+          subtitle: 'Удалить кэш каталога и обложек',
+          onTap: _showClearCacheDialog,
         ),
         SizedBox(height: 10),
         _buildActionTile(
@@ -1286,240 +1112,8 @@ class _AccountScreenState extends State<AccountScreen>
     );
   }
 
-  // Карточка Premium подписки
-  Widget _buildPremiumCard() {
-    return Container(
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.purple[900]!, Colors.purple[700]!],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.stars, color: Colors.amber, size: 26),
-              SizedBox(width: 8),
-              Text(
-                'Premium',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 16),
-          Text(
-            'Получите доступ к эксклюзивным функциям',
-            style: TextStyle(color: Colors.white, fontSize: 16),
-          ),
-          SizedBox(height: 8),
-          Text(
-            '• Офлайн-режим\n• Высокое качество звука\n• Без рекламы\n• Неограниченное количество плейлистов',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.8),
-              fontSize: 14,
-              height: 1.5,
-            ),
-          ),
-          SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Premium подписка будет доступна в ближайшем обновлении',
-                  ),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.purple[900],
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
-              ),
-              padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-            ),
-            child: Text(
-              'Попробовать Premium',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Карточка с рекомендацией
-  Widget _buildRecommendationCard() {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        image: DecorationImage(
-          image: NetworkImage(
-            'https://i.scdn.co/image/ab67706f00000003e8e28219724c2423afa4d320',
-          ),
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(
-            AppTheme.canvas.withValues(alpha: 0.5),
-            BlendMode.darken,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              image: DecorationImage(
-                image: NetworkImage(
-                  'https://i.scdn.co/image/ab67706f00000003e8e28219724c2423afa4d320',
-                ),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'На основе ваших предпочтений',
-                  style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Микс из любимых треков',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 8),
-                ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Плейлист будет доступен в ближайшем обновлении',
-                        ),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accent,
-                    foregroundColor: Colors.white,
-                    minimumSize: Size(100, 30),
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: Text('Слушать'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Карточка с еженедельным дайджестом
-  Widget _buildDiscoverWeeklyCard() {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        image: DecorationImage(
-          image: NetworkImage(
-            'https://i.scdn.co/image/ab67706f00000003c414e7daf34690c9f983f76e',
-          ),
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(
-            AppTheme.canvas.withValues(alpha: 0.5),
-            BlendMode.darken,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              image: DecorationImage(
-                image: NetworkImage(
-                  'https://i.scdn.co/image/ab67706f00000003c414e7daf34690c9f983f76e',
-                ),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Обновляется каждый понедельник',
-                  style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Открытие недели',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 8),
-                ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Плейлист будет доступен в ближайшем обновлении',
-                        ),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accent,
-                    foregroundColor: Colors.white,
-                    minimumSize: Size(100, 30),
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: Text('Слушать'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Карточка статистики
   Widget _buildStatCard({
     required String title,
@@ -1570,8 +1164,9 @@ class _AccountScreenState extends State<AccountScreen>
           CircleAvatar(
             radius: 25,
             backgroundColor: AppTheme.elevatedSurface,
-            backgroundImage: NetworkImage(
-              'https://api.dicebear.com/7.x/initials/png?seed=$name&radius=50',
+            child: Text(
+              name.substring(0, 1).toUpperCase(),
+              style: const TextStyle(color: AppTheme.accent),
             ),
           ),
           SizedBox(width: 16),
@@ -1589,13 +1184,12 @@ class _AccountScreenState extends State<AccountScreen>
                 ),
                 SizedBox(height: 4),
                 Text(
-                  '$count прослушиваний',
+                  '$count записей в недавней истории',
                   style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
                 ),
               ],
             ),
           ),
-          Icon(Icons.play_circle_filled, color: AppTheme.accent, size: 36),
         ],
       ),
     );
@@ -1757,52 +1351,7 @@ class _AccountScreenState extends State<AccountScreen>
   }
 
   // Диалог выбора качества аудио
-  void _showAudioQualityDialog() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppTheme.surface,
-          title: Text('Качество аудио', style: TextStyle(color: Colors.white)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildAudioQualityOption(
-                'Низкое качество',
-                'Экономит трафик (96 кбит/с)',
-              ),
-              _buildAudioQualityOption(
-                'Стандартное качество',
-                'Баланс качества и трафика (160 кбит/с)',
-              ),
-              _buildAudioQualityOption(
-                'Высокое качество',
-                'Лучшее качество звука (320 кбит/с)',
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   // Опция выбора качества аудио
-  Widget _buildAudioQualityOption(String quality, String description) {
-    return ListTile(
-      title: Text(quality, style: TextStyle(color: Colors.white)),
-      subtitle: Text(description, style: TextStyle(color: AppTheme.mutedText)),
-      trailing: _userSettings['audioQuality'] == quality
-          ? Icon(Icons.check, color: AppTheme.accent)
-          : null,
-      onTap: () {
-        setState(() {
-          _userSettings['audioQuality'] = quality;
-        });
-        Navigator.pop(context);
-      },
-    );
-  }
-
   // Диалог очистки кэша
   void _showClearCacheDialog() {
     showDialog(
@@ -1824,11 +1373,23 @@ class _AccountScreenState extends State<AccountScreen>
               ),
             ),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text('Кэш успешно очищен')));
+                try {
+                  await context.read<LocalMusicCache>().clearCatalogCache();
+                  await DefaultCacheManager().emptyCache();
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Кэш каталога и обложек очищен'),
+                    ),
+                  );
+                } catch (_) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Не удалось очистить кэш.')),
+                  );
+                }
               },
               child: Text('Очистить', style: TextStyle(color: AppTheme.accent)),
             ),
@@ -1851,7 +1412,7 @@ class _AccountScreenState extends State<AccountScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Justify Music',
+                'Musico',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,

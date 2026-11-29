@@ -58,10 +58,8 @@ class AppleMusicScreen extends StatelessWidget {
               ? Duration.zero
               : const Duration(milliseconds: 520),
           curve: Curves.easeOutCubic,
-          builder: (context, scale, child) => Transform.scale(
-            scale: scale,
-            child: child,
-          ),
+          builder: (context, scale, child) =>
+              Transform.scale(scale: scale, child: child),
           child: Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxWidth: 620),
@@ -110,7 +108,7 @@ class AppleMusicScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Подключи аккаунт Apple Music, чтобы искать песни, открывать чарты и слушать каталог прямо здесь.',
+                  'Подключи аккаунт Apple Music, чтобы искать песни и слушать каталог прямо здесь.',
                   style: TextStyle(
                     color: AppTheme.mutedText,
                     fontSize: 15,
@@ -120,7 +118,7 @@ class AppleMusicScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 const _FeatureLine(
                   icon: Icons.library_music_rounded,
-                  label: 'Популярные песни и твоя медиатека',
+                  label: 'Поиск по каталогу песен Apple Music',
                 ),
                 const SizedBox(height: 12),
                 const _FeatureLine(

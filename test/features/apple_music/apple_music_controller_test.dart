@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musico_app/features/apple_music/apple_music_controller.dart';
 import 'package:musico_app/features/apple_music/apple_music_gateway.dart';
@@ -60,6 +61,16 @@ class _FakeAppleMusicGateway implements AppleMusicGateway {
 
   @override
   Future<void> skipToPrevious() async => calls.add('previous');
+}
+
+class _DelayedAppleMusicGateway extends _FakeAppleMusicGateway {
+  final pending = <String, Completer<List<AppleMusicTrack>>>{};
+
+  @override
+  Future<List<AppleMusicTrack>> search(String query) {
+    calls.add('search:$query');
+    return (pending[query] = Completer<List<AppleMusicTrack>>()).future;
+  }
 }
 
 void main() {
@@ -159,6 +170,32 @@ void main() {
     await controller.search('  fresh signal  ');
     expect(controller.results.single, _song);
     expect(gateway.calls, contains('search:fresh signal'));
+  });
+
+  test('a late Apple Music search cannot replace newer results', () async {
+    final gateway = _DelayedAppleMusicGateway();
+    final controller = AppleMusicController(gateway);
+    await controller.connect();
+
+    final olderSearch = controller.search('older');
+    final newerSearch = controller.search('newer');
+    gateway.pending['newer']!.complete([_song]);
+    await newerSearch;
+    gateway.pending['older']!.complete([
+      const AppleMusicTrack(
+        id: 'old',
+        title: 'Old result',
+        artist: 'Old artist',
+        album: 'Old album',
+        artworkUrl: 'https://is1-ssl.mzstatic.com/image.jpg',
+        durationMillis: 1000,
+      ),
+    ]);
+    await olderSearch;
+
+    expect(controller.query, 'newer');
+    expect(controller.results, [_song]);
+    expect(controller.isSearching, isFalse);
   });
 
   test('playback commands go only through MusicKit gateway', () async {

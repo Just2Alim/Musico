@@ -11,6 +11,7 @@ class AppleMusicController extends ChangeNotifier {
   bool _isPlaying = false;
   String _errorMessage = '';
   String _query = '';
+  int _searchRequest = 0;
   AppleMusicTrack? _currentTrack;
   List<AppleMusicTrack> _results = const [];
 
@@ -46,16 +47,19 @@ class AppleMusicController extends ChangeNotifier {
   }
 
   Future<void> search(String query) async {
+    final request = ++_searchRequest;
     final normalized = query.trim();
     _query = normalized;
     _errorMessage = '';
     if (!_isAuthorized) {
+      _isSearching = false;
       _results = const [];
       _errorMessage = 'Сначала подключите Apple Music.';
       notifyListeners();
       return;
     }
     if (normalized.isEmpty) {
+      _isSearching = false;
       _results = const [];
       notifyListeners();
       return;
@@ -63,13 +67,18 @@ class AppleMusicController extends ChangeNotifier {
     _isSearching = true;
     notifyListeners();
     try {
-      _results = await _gateway.search(normalized);
+      final results = await _gateway.search(normalized);
+      if (request != _searchRequest) return;
+      _results = results;
     } catch (error) {
+      if (request != _searchRequest) return;
       _results = const [];
       _errorMessage = _userFacingError(error);
     } finally {
-      _isSearching = false;
-      notifyListeners();
+      if (request == _searchRequest) {
+        _isSearching = false;
+        notifyListeners();
+      }
     }
   }
 

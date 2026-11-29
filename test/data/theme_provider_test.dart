@@ -6,16 +6,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('loads and persists the selected language', () async {
-    SharedPreferences.setMockInitialValues({'app_locale': 'en'});
-    final provider = ThemeProvider();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    await provider.load();
-    expect(provider.locale, const Locale('en'));
+  test('defaults to the dark palette used by the player UI', () async {
+    final theme = ThemeProvider();
 
-    await provider.setLocale(const Locale('kk'));
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getString('app_locale'), 'kk');
-    expect(provider.locale, const Locale('kk'));
+    expect(theme.themeMode, ThemeMode.dark);
+    await theme.load();
+    expect(theme.themeMode, ThemeMode.dark);
+  });
+
+  test('restores an explicitly selected theme mode', () async {
+    SharedPreferences.setMockInitialValues({
+      'themeMode': ThemeMode.light.index,
+    });
+    final theme = ThemeProvider();
+
+    await theme.load();
+
+    expect(theme.themeMode, ThemeMode.light);
   });
 }

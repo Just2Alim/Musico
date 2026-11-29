@@ -95,10 +95,47 @@ class _Playback extends Cubit<PlaybackState> implements PlaybackCubit {
 
 class _Audio extends ChangeNotifier implements AudioPlayerAlternativeProvider {
   final queued = <Track>[];
+  bool _repeatEnabled = false;
+  bool _shuffleEnabled = false;
+  bool _sleepTimerActive = false;
   int favoriteCalls = 0;
   String favoriteError = '';
   @override
   String get errorMessage => favoriteError;
+  @override
+  bool get repeatEnabled => _repeatEnabled;
+  @override
+  bool get shuffleEnabled => _shuffleEnabled;
+  @override
+  bool get sleepTimerActive => _sleepTimerActive;
+  @override
+  Duration? get sleepTimerRemaining => null;
+  void startSleepTimer(Duration duration) {
+    _sleepTimerActive = duration > Duration.zero;
+    notifyListeners();
+  }
+
+  void cancelSleepTimer() {
+    _sleepTimerActive = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> playPreviousTrack() async {}
+  @override
+  Future<void> playNextTrack() async {}
+  @override
+  void toggleRepeatMode() {
+    _repeatEnabled = !_repeatEnabled;
+    notifyListeners();
+  }
+
+  @override
+  void toggleShuffleMode() {
+    _shuffleEnabled = !_shuffleEnabled;
+    notifyListeners();
+  }
+
   @override
   Future<void> toggleFavorite() async {
     favoriteCalls++;
@@ -263,6 +300,22 @@ void main() {
       ]);
     },
   );
+
+  testWidgets('sleep timer offers track-end and timed stop options', (
+    tester,
+  ) async {
+    final engine = _Audio();
+    await _mount(tester, audio: engine);
+    await tester.tap(find.byKey(const Key('sleep-timer-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Таймер сна'), findsOneWidget);
+    expect(find.text('Через 15 минут'), findsOneWidget);
+    expect(find.text('В конце текущего трека'), findsOneWidget);
+
+    await tester.tap(find.text('В конце текущего трека'));
+    await tester.pumpAndSettle();
+    expect(engine.sleepTimerActive, isTrue);
+  });
 
   testWidgets(
     'loading state prevents playback and unavailable track can retry',

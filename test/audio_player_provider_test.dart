@@ -402,7 +402,7 @@ void main() {
     states.add(PlayerState.stopped);
     expect(provider.isPlaying, isFalse);
     states.add(PlayerState.completed);
-    expect(repository.listening, contains((id: 1, completed: true)));
+    expect(repository.listening.where((entry) => entry.completed), isEmpty);
     states.add(PlayerState.disposed);
     expect(provider.isPlaying, isFalse);
     await states.close();
@@ -587,6 +587,60 @@ void main() {
   );
 
   test(
+    'completion records history once when both player events fire',
+    () async {
+      final states = StreamController<PlayerState>.broadcast(sync: true);
+      final completions = StreamController<void>.broadcast(sync: true);
+      when(() => audio.onPlayerStateChanged).thenAnswer((_) => states.stream);
+      when(() => audio.onPlayerComplete).thenAnswer((_) => completions.stream);
+      provider.dispose();
+      provider = AudioPlayerAlternativeProvider(repository, audioPlayer: audio);
+      await provider.loadTrackById(1);
+
+      states.add(PlayerState.completed);
+      completions.add(null);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        repository.listening.where((entry) => entry.completed),
+        hasLength(1),
+      );
+      await states.close();
+      await completions.close();
+    },
+  );
+
+  test(
+    'disabling auto-play stops at track completion and persists setting',
+    () async {
+      SharedPreferences.setMockInitialValues({'auto_play_next_enabled': false});
+      await provider.loadAutoPlayNextSetting();
+      expect(provider.autoPlayNextEnabled, isFalse);
+
+      final completions = StreamController<void>.broadcast(sync: true);
+      when(() => audio.onPlayerComplete).thenAnswer((_) => completions.stream);
+      provider.dispose();
+      provider = AudioPlayerAlternativeProvider(repository, audioPlayer: audio);
+      await provider.loadAutoPlayNextSetting();
+      await provider.loadAndPlayTracks(await repository.tracks(), 1);
+      completions.add(null);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(provider.currentTrack?.id, 1);
+      expect(provider.isPlaying, isFalse);
+      await provider.setAutoPlayNextEnabled(true);
+      expect(provider.autoPlayNextEnabled, isTrue);
+      expect(
+        (await SharedPreferences.getInstance()).getBool(
+          'auto_play_next_enabled',
+        ),
+        isTrue,
+      );
+      await completions.close();
+    },
+  );
+
+  test(
     'single track completion stops or repeats according to repeat mode',
     () async {
       final completions = StreamController<void>.broadcast(sync: true);
@@ -605,6 +659,25 @@ void main() {
       await completions.close();
     },
   );
+
+  test('sleep timer pauses playback and can be cancelled', () async {
+    await provider.loadTrackById(1);
+    provider.startSleepTimer(const Duration(milliseconds: 20));
+    expect(provider.sleepTimerActive, isTrue);
+    expect(provider.sleepTimerRemaining, isNotNull);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(provider.sleepTimerActive, isFalse);
+    expect(provider.isPlaying, isFalse);
+    verify(() => audio.pause()).called(1);
+
+    await provider.loadTrackById(2);
+    provider.startSleepTimer(const Duration(milliseconds: 20));
+    provider.cancelSleepTimer();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(provider.isPlaying, isTrue);
+    verifyNever(() => audio.pause());
+  });
 
   test(
     'shake setting restores from storage and disabling it is persisted',

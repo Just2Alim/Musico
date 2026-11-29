@@ -88,12 +88,16 @@ class _PlayerScreenState extends State<PlayerScreen>
     });
 
     try {
+      if (Supabase.instance.client.auth.currentUser == null) {
+        if (mounted) setState(() => _userPlaylists = []);
+        return;
+      }
       // Read playlists for the active Supabase user.
       final playlists = await context.read<MusicRepository>().playlists(
         ownerId: Supabase.instance.client.auth.currentUser?.id,
       );
       if (!mounted) return;
-      _userPlaylists = playlists;
+      setState(() => _userPlaylists = playlists);
     } catch (e) {
       if (!mounted) return;
       print('Exception in _loadUserPlaylists: $e');
@@ -294,6 +298,85 @@ class _PlayerScreenState extends State<PlayerScreen>
           },
         );
       },
+    );
+  }
+
+  void _showSleepTimerOptions(
+    BuildContext context, {
+    required Duration position,
+    required Duration duration,
+  }) {
+    final player = context.read<AudioPlayerAlternativeProvider>();
+    final timerRemaining = player.sleepTimerRemaining;
+    final trackRemaining = duration - position;
+    final safeTrackRemaining = trackRemaining.isNegative
+        ? Duration.zero
+        : trackRemaining;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text(
+                'Таймер сна',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text('Остановить музыку автоматически'),
+            ),
+            for (final option in <(String, Duration)>[
+              ('Через 15 минут', const Duration(minutes: 15)),
+              ('Через 30 минут', const Duration(minutes: 30)),
+              ('Через 45 минут', const Duration(minutes: 45)),
+              ('Через 1 час', const Duration(hours: 1)),
+            ])
+              ListTile(
+                leading: const Icon(Icons.bedtime_outlined),
+                title: Text(option.$1),
+                onTap: () {
+                  player.startSleepTimer(option.$2);
+                  Navigator.pop(sheetContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Таймер: ${option.$1.toLowerCase()}'),
+                    ),
+                  );
+                },
+              ),
+            if (safeTrackRemaining > Duration.zero)
+              ListTile(
+                leading: const Icon(Icons.music_note_rounded),
+                title: const Text('В конце текущего трека'),
+                onTap: () {
+                  player.startSleepTimer(safeTrackRemaining);
+                  Navigator.pop(sheetContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Музыка остановится в конце трека.'),
+                    ),
+                  );
+                },
+              ),
+            if (player.sleepTimerActive)
+              ListTile(
+                leading: const Icon(Icons.timer_off_outlined),
+                title: const Text('Отключить таймер'),
+                subtitle: timerRemaining == null
+                    ? null
+                    : Text(
+                        'Осталось около ${timerRemaining.inMinutes + 1} мин.',
+                      ),
+                onTap: () {
+                  player.cancelSleepTimer();
+                  Navigator.pop(sheetContext);
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -645,6 +728,28 @@ class _PlayerScreenState extends State<PlayerScreen>
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
+                                Consumer<AudioPlayerAlternativeProvider>(
+                                  builder: (context, sleepTimer, _) =>
+                                      IconButton(
+                                        key: const Key('sleep-timer-button'),
+                                        tooltip: sleepTimer.sleepTimerActive
+                                            ? 'Таймер сна включён'
+                                            : 'Таймер сна',
+                                        icon: Icon(
+                                          sleepTimer.sleepTimerActive
+                                              ? Icons.timer_rounded
+                                              : Icons.bedtime_outlined,
+                                          color: sleepTimer.sleepTimerActive
+                                              ? AppTheme.accent
+                                              : Colors.white,
+                                        ),
+                                        onPressed: () => _showSleepTimerOptions(
+                                          context,
+                                          position: position,
+                                          duration: duration,
+                                        ),
+                                      ),
+                                ),
                                 IconButton(
                                   icon: const Icon(
                                     Icons.more_vert,
@@ -810,7 +915,6 @@ class _PlayerScreenState extends State<PlayerScreen>
                                                 : Colors.white,
                                           ),
                                           onPressed: () {
-                                            // Обновляем состояние провайдера вместо локального состояния
                                             context
                                                 .read<PlaybackCubit>()
                                                 .toggleShuffle();
@@ -819,7 +923,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                                             ).showSnackBar(
                                               SnackBar(
                                                 content: Text(
-                                                  !playback.shuffleEnabled
+                                                  playback.shuffleEnabled
                                                       ? 'Перемешивание включено'
                                                       : 'Перемешивание выключено',
                                                 ),
@@ -837,7 +941,6 @@ class _PlayerScreenState extends State<PlayerScreen>
                                             size: 36,
                                           ),
                                           onPressed: () {
-                                            // Используем метод провайдера вместо сообщения
                                             context
                                                 .read<PlaybackCubit>()
                                                 .playPrevious();
@@ -855,7 +958,6 @@ class _PlayerScreenState extends State<PlayerScreen>
                                             size: 36,
                                           ),
                                           onPressed: () {
-                                            // Используем метод провайдера вместо сообщения
                                             context
                                                 .read<PlaybackCubit>()
                                                 .playNext();
@@ -869,7 +971,6 @@ class _PlayerScreenState extends State<PlayerScreen>
                                                 : Colors.white,
                                           ),
                                           onPressed: () {
-                                            // Обновляем состояние провайдера вместо локального состояния
                                             context
                                                 .read<PlaybackCubit>()
                                                 .toggleRepeat();
@@ -878,7 +979,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                                             ).showSnackBar(
                                               SnackBar(
                                                 content: Text(
-                                                  !playback.repeatEnabled
+                                                  playback.repeatEnabled
                                                       ? 'Повтор включен'
                                                       : 'Повтор выключен',
                                                 ),

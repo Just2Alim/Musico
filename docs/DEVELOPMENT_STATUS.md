@@ -26,6 +26,8 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
 - `flutter build apk --debug` и подписанный obfuscated
   `flutter build appbundle --release` прошли; локальная подпись AAB проверена
   `jarsigner` (сертификат self-signed, как обычно для локального upload key).
+- `flutter build web --release` также завершился успешно с конфигурацией
+  Supabase из локального игнорируемого `.env.local`.
 - Текущая среда видит только macOS и Chrome. Flutter сообщает о непринятых
   Android SDK licenses и неполной установке Xcode. Поэтому сборки/запуски Android
   и iOS, физические сенсоры, карта с Google Maps key и DevTools на телефоне не

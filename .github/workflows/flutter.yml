@@ -18,7 +18,14 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test --coverage
       - run: ./tool/check_coverage.sh
-      - run: flutter build apk --debug
+      - name: Build Android debug APK
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: >-
+          flutter build apk --debug
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
       - uses: actions/upload-artifact@v4
         with:
           name: musico-debug-apk
@@ -26,6 +33,9 @@ jobs:
           retention-days: 14
 
   integration:
+    # Real playback integration requires the project's Supabase public config.
+    # Keep the job visible as skipped until those repository variables exist.
+    if: ${{ vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,4 +48,7 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          script: flutter test integration_test/app_flow_test.dart
+          script: >-
+            flutter test integration_test/app_flow_test.dart
+            --dart-define=SUPABASE_URL="${{ vars.SUPABASE_URL }}"
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ vars.SUPABASE_PUBLISHABLE_KEY }}"

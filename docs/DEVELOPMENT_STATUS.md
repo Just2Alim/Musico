@@ -10,15 +10,16 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
 
 - Добавлен тестируемый Supabase crash reporter: анонимный пользователь не
   отправляет отчёт, payload минимизирован и ошибка сети не перехватывает исходную.
-- Добавлен повторяемый seed трёх площадок Алматы и индекс для безопасного
-  повторного запуска: `supabase/seeds/almaty_venues.sql`. Применение к удалённому
-  Supabase-проекту ещё не подтверждено.
-- Android и iOS реализуют один контракт `app.musico/device/getBatteryLevel`;
-  автоматические Flutter-тесты проверяют ответ канала и graceful fallback.
-  Реальную работу на физическом устройстве ещё нужно показать.
-- Добавлен ручной GitHub Actions workflow подписанного obfuscated AAB. Для него
-  требуются владельческие GitHub secrets/variables; workflow и GitHub Artifact
-  ещё не запускались в удалённом репозитории.
+- Повторяемый seed трёх площадок Алматы и индекс применены в Supabase
+  production-проект; REST-проверка вернула HTTP 200 и три записи с координатами.
+- Android и iOS реализуют контракт `app.musico/device/getBatteryLevel`;
+  Android MethodChannel проверен интеграционным тестом на эмуляторе Android 15
+  API 35 (значение 0–100). Физическое устройство и iOS не проверены.
+- Добавлен ручной workflow подписанного obfuscated AAB. Обычный Flutter CI уже
+  запускался, но последний публичный run завершился ошибкой в debug APK и
+  Android emulator runner. Подробные job logs недоступны без GitHub auth. CI
+  обновлён, чтобы debug build получал Supabase public defines, а integration job
+  запускался при заданных GitHub repository Variables.
 - Свежая локальная проверка: 164 теста прошли, line coverage 87.6% (порог gate
   80%); `flutter analyze --no-fatal-infos` завершился без ошибок и warnings,
   остались только 370 info-level lint suggestions; Dart format и `git diff
@@ -28,16 +29,24 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
   `jarsigner` (сертификат self-signed, как обычно для локального upload key).
 - `flutter build web --release` также завершился успешно с конфигурацией
   Supabase из локального игнорируемого `.env.local`.
-- Текущая среда видит только macOS и Chrome. Flutter сообщает о непринятых
-  Android SDK licenses и неполной установке Xcode. Поэтому сборки/запуски Android
-  и iOS, физические сенсоры, карта с Google Maps key и DevTools на телефоне не
-  подтверждены этим аудитом.
-- Read-only запрос к подключённому Supabase REST endpoint `venues` вернул HTTP
-  200 и 0 строк. Seed и индекс подготовлены в репозитории, но для маркеров карты
-  их ещё нужно применить в удалённой базе.
-- DevTools-замеры до/после отсутствуют; протокол сохранён в
-  `docs/PERFORMANCE_PROFILE.md`. Публикация в Play Console и устная защита не
-  являются локальными техническими проверками.
+- Для корректной web-сборки добавлен отсутствовавший `web/flutter_bootstrap.js`:
+  до этого build не выпускал `index.html`/bootstrap и экран оставался пустым.
+  После исправления release web app отрисовал главный экран в Chrome mobile
+  emulation (393×852, iPhone UA); ошибок в console не было. Это проверка
+  адаптивного UI, не тест нативного iOS.
+- Android 15 API 35 headless emulator доступен; интеграционный сценарий прошёл
+  с реальным каталогом и аудио из Supabase. Renderer программный, физические
+  сенсоры и устройство не подтверждены; полный Xcode отсутствует и настоящий
+  iPhone Simulator не запускается (`xcrun simctl`/`xcodebuild` недоступны).
+- Google Maps key отсутствует, поэтому Google tiles не проверены. В Supabase
+  Auth Google provider выключен и OAuth credentials не настроены. Firebase не
+  добавлялся.
+- DevTools profile на software-rendered эмуляторе: 23 janky frames, около 18 FPS,
+  Dart heap около 15.7 MB. Это стартовый диагностический замер, а не сравнение
+  «до/после» и не показатель на физическом устройстве. Детали — в
+  `docs/PERFORMANCE_PROFILE.md`.
+- Supabase Realtime inbox работает в активном приложении. Доставка OS push при
+  закрытом приложении не настроена: не выбраны transport и platform credentials.
 
 Эта запись разделяет готовую реализацию и пункты, для которых требуется облачная авторизация, реальные ключи, устройство или аккаунт магазина. 12 октября 2026 миграция была применена в Supabase Dashboard; данные и другие внешние интеграции проверены отдельно ниже.
 

@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:musico_app/main.dart' as app;
+import 'package:musico_app/data/device_info_service.dart';
 import 'package:musico_app/providers/audio_player_provider.dart';
 import 'package:musico_app/services/player_screen.dart';
 
@@ -25,11 +26,16 @@ void main() {
     tester,
   ) async {
     await app.main();
+    final batteryLevel = await DeviceInfoService().batteryLevel();
+    expect(batteryLevel, inInclusiveRange(0, 100));
     await waitFor(
       tester,
       () => find.text('Moonlight Beach').evaluate().isNotEmpty,
     );
-    await tester.tap(find.text('Moonlight Beach').first);
+    final moonlightTrack = find.text('Moonlight Beach').first;
+    await tester.ensureVisible(moonlightTrack);
+    await tester.pumpAndSettle();
+    await tester.tap(moonlightTrack);
     await waitFor(
       tester,
       () => find.byType(PlayerScreen).evaluate().isNotEmpty,

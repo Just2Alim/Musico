@@ -33,8 +33,9 @@ Musico — музыкальный проигрыватель с каталого
 ## Запуск
 
 1. Для нового Supabase-проекта выполните SQL из `supabase/migrations/202610110001_initial_schema.sql` через CLI или SQL Editor. Для подключённого проекта Musico эта миграция уже применена 12 октября 2026 года; таблицы, RLS и Storage проверены в Supabase Dashboard.
-2. Включите Email provider в Authentication. Для регистрации без подтверждения почты выключите Confirm email; иначе пользователь подтверждает email и входит отдельно.
-3. Публичные параметры локального проекта уже сохранены в игнорируемом `.env.local`. Для другого окружения скопируйте `.env.example` в `.env.local` и задайте свои URL/key. При наличии ограниченного Google Maps key добавьте `GOOGLE_MAPS_API_KEY`. Secret/service-role key и пароль БД в Flutter не помещаются.
+2. Чтобы проверить карту, примените `supabase/migrations/202611290001_venue_seed_support.sql`, затем выполните `supabase/seeds/almaty_venues.sql` в SQL Editor. Демо-источники и координаты перечислены в `docs/VENUE_SOURCES.md`.
+3. Включите Email provider в Authentication. Для регистрации без подтверждения почты выключите Confirm email; иначе пользователь подтверждает email и входит отдельно.
+4. Публичные параметры локального проекта уже сохранены в игнорируемом `.env.local`. Для другого окружения скопируйте `.env.example` в `.env.local` и задайте свои URL/key. При наличии ограниченного Google Maps key добавьте `GOOGLE_MAPS_API_KEY`. Secret/service-role key и пароль БД в Flutter не помещаются.
 
 ```bash
 flutter pub get
@@ -84,6 +85,13 @@ Edge Function `report-crash` развернута в связанном Supabase
 Android package ID выбран как `com.just2alim.musico`; перед публикацией проверь его доступность в Play Console. Локальный upload keystore хранится в `android/app/upload-keystore.jks`, секретная конфигурация — в игнорируемом `android/key.properties`. Перед сборкой загрузи локальные параметры: `set -a; source .env.local; set +a`. Затем собери AAB командой `flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"`. Пароли и сам keystore не вставляй в чат и не коммить; сделай резервную копию в закрытом хранилище. Gradle откажет в release-сборке без полного signing config, чтобы не подписать релиз отладочным ключом. Crash reports идут в Supabase Edge Function `report-crash`; в подключённом проекте функция уже развёрнута; доставка нового события требует отдельной проверки. Заполнение store metadata, политика конфиденциальности и загрузка в Play Console остаются за владельцем аккаунта.
 
 Черновик store listing и политики конфиденциальности находится в [`docs/STORE_LISTING_RU.md`](docs/STORE_LISTING_RU.md); он требует заполнения контактных/юридических данных владельца и проверки перед публикацией.
+
+Для ручной подписанной GitHub Actions сборки добавьте Variables `SUPABASE_URL` и
+`SUPABASE_PUBLISHABLE_KEY`, а в Secrets — `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` и при
+необходимости `GOOGLE_MAPS_API_KEY`. Затем запустите workflow
+`Android signed release` из вкладки Actions; он сохранит AAB и символы как
+artifact, но не загружает приложение в Play Console.
 
 ## Демонстрация (7–10 минут)
 

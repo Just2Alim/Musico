@@ -30,6 +30,9 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
   Android SDK licenses и неполной установке Xcode. Поэтому сборки/запуски Android
   и iOS, физические сенсоры, карта с Google Maps key и DevTools на телефоне не
   подтверждены этим аудитом.
+- Read-only запрос к подключённому Supabase REST endpoint `venues` вернул HTTP
+  200 и 0 строк. Seed и индекс подготовлены в репозитории, но для маркеров карты
+  их ещё нужно применить в удалённой базе.
 - DevTools-замеры до/после отсутствуют; протокол сохранён в
   `docs/PERFORMANCE_PROFILE.md`. Публикация в Play Console и устная защита не
   являются локальными техническими проверками.

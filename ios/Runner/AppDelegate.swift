@@ -1,6 +1,5 @@
 import Flutter
 import UIKit
-import GoogleMaps
 import MusicKit
 
 @main
@@ -9,11 +8,6 @@ import MusicKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    if let mapsKey = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
-       !mapsKey.isEmpty,
-       !mapsKey.hasPrefix("$(") {
-      GMSServices.provideAPIKey(mapsKey)
-    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

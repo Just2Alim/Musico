@@ -41,20 +41,21 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(_locationChannel, null));
 
-  testWidgets('shows venue data when the map key is not configured', (
+  testWidgets('shows open map attribution and official ticket listings', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(430, 1200);
     await tester.pumpWidget(_testApp());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
 
-    expect(
-      find.text(
-        'Добавьте ограниченный Google Maps API key для включения карты. Список площадок доступен ниже.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+    expect(find.text('Афиша Ticketon'), findsOneWidget);
     expect(find.text('Almaty Arena'), findsOneWidget);
     expect(find.textContaining('1 площадка'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 
   testWidgets('reports when the user denies location permission', (

@@ -44,7 +44,8 @@ Musico — музыкальный проигрыватель с каталого
 1. Для нового Supabase-проекта выполните SQL из `supabase/migrations/202610110001_initial_schema.sql` через CLI или SQL Editor. Для подключённого проекта Musico эта миграция уже применена 12 октября 2026 года; таблицы, RLS и Storage проверены в Supabase Dashboard.
 2. Чтобы проверить карту, примените `supabase/migrations/202611290001_venue_seed_support.sql`, затем выполните `supabase/seeds/almaty_venues.sql` в SQL Editor. Демо-источники и координаты перечислены в `docs/VENUE_SOURCES.md`.
 3. Включите Email provider в Authentication. Для регистрации без подтверждения почты выключите Confirm email; иначе пользователь подтверждает email и входит отдельно.
-4. Публичные параметры локального проекта уже сохранены в игнорируемом `.env.local`. Для другого окружения скопируйте `.env.example` в `.env.local` и задайте свои URL/key. При наличии ограниченного Google Maps key добавьте `GOOGLE_MAPS_API_KEY`. Secret/service-role key и пароль БД в Flutter не помещаются.
+4. Публичные параметры локального проекта уже сохранены в игнорируемом `.env.local`. Для другого окружения скопируйте `.env.example` в `.env.local` и задайте свои URL/key. Карта работает на OpenStreetMap и не требует ключа Google. Secret/service-role key и пароль БД в Flutter не помещаются.
+5. Живая афиша открывается на официальной странице Freedom Ticketon. На текущем этапе Ticketon не предоставляет приложению подтверждённый публичный feed/API, поэтому приложение не копирует расписание и не выводит выдуманные события на карту. Для нативных карточек событий и event-маркеров нужна партнёрская интеграция Ticketon.
 
 ```bash
 flutter pub get
@@ -98,7 +99,7 @@ Android package ID выбран как `com.just2alim.musico`; перед пуб
 Для ручной подписанной GitHub Actions сборки добавьте Variables `SUPABASE_URL` и
 `SUPABASE_PUBLISHABLE_KEY`, а в Secrets — `ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` и при
-необходимости `GOOGLE_MAPS_API_KEY`. Затем запустите workflow
+необходимости ключа карт. Затем запустите workflow
 `Android signed release` из вкладки Actions; он сохранит AAB и символы как
 artifact, но не загружает приложение в Play Console.
 

@@ -29,6 +29,15 @@ class Venue {
   @JsonKey(name: 'website_url')
   final String? websiteUrl;
 
+  bool get hasValidCoordinates =>
+      latitude.isFinite &&
+      longitude.isFinite &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180 &&
+      (latitude != 0 || longitude != 0);
+
   factory Venue.fromJson(Map<String, dynamic> json) => _$VenueFromJson(json);
 
   Map<String, dynamic> toJson() => _$VenueToJson(this);

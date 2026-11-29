@@ -35,6 +35,16 @@ void main() {
     expect(venue.description, isEmpty);
   });
 
+  test('accepts only real geographic coordinates', () {
+    final valid = Venue.fromJson({'latitude': 43.2, 'longitude': 76.9});
+    final outOfRange = Venue.fromJson({'latitude': 140, 'longitude': 76.9});
+    final placeholder = Venue.fromJson({'latitude': 0, 'longitude': 0});
+
+    expect(valid.hasValidCoordinates, isTrue);
+    expect(outOfRange.hasValidCoordinates, isFalse);
+    expect(placeholder.hasValidCoordinates, isFalse);
+  });
+
   test('uses safe defaults for incomplete rows', () {
     final venue = Venue.fromJson({});
     expect(venue.name, 'Площадка');

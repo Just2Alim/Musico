@@ -67,8 +67,8 @@ Edge Function `report-crash` развернута в связанном Supabase
 | 10 | Списки, пагинация, кэш изображений, DevTools | Каталог загружается страницами, обложки кэшируются. Свежие DevTools замеры и скриншоты до/после остаются обязательным доказательством; сценарий указан в `docs/PRESENTATION_SCRIPT_RU.md`. |
 | 11 | Сенсор/камера, MethodChannel | Акселерометр переключает трек при встряхивании. Заряд батареи доступен через `MethodChannel` на Android и iOS; нужен запуск и проверка на реальном устройстве. |
 | 12 | CI/CD | GitHub Actions проверяет форматирование, анализ, тесты, покрытие и собирает debug APK/integration flow. Ручной `.github/workflows/android-release.yml` собирает подписанный obfuscated AAB при настроенных GitHub secrets/variables. Удалённый run появится после push. |
-| 13 | Unit/widget/integration, coverage >40% | Unit/widget/integration тесты и пороговый coverage gate настроены на 80%. Свежий прогон и измеренный процент фиксируются в `docs/DEVELOPMENT_STATUS.md`. |
-| 14 | Release, подпись, crash reporting | Android release workflow собирает подписанный obfuscated AAB; Supabase Edge Function принимает минимизированные отчёты ошибок. Нужны пользовательские реквизиты CI, тест доставки отчёта, заполненные legal/store данные и Play Internal Testing. |
+| 13 | Unit/widget/integration, coverage >40% | 164 теста прошли; line coverage 87.6%, gate проекта — 80%. Android integration flow есть в CI, но свежий прогон требует запустить workflow на GitHub или Android emulator. |
+| 14 | Release, подпись, crash reporting | Подписанный obfuscated AAB собран локально и подпись проверена. Supabase Edge Function принимает минимизированные отчёты ошибок; доставка crash report требует отдельного живого теста. Нужны credentials CI, legal/store данные и Play Internal Testing. |
 | 15 | Демонстрация и РК2 | Сценарий выступления и архитектурный разбор есть в `docs/PRESENTATION_SCRIPT_RU.md`; DevTools метрики и запись демонстрации ещё не приложены. |
 | 16 | Защита и объяснение кода | Структура, запуск и walkthrough описаны; очная защита и вопросы преподавателя не могут быть выполнены из репозитория. |
 

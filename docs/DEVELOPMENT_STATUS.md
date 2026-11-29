@@ -19,6 +19,13 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
 - Добавлен ручной GitHub Actions workflow подписанного obfuscated AAB. Для него
   требуются владельческие GitHub secrets/variables; workflow и GitHub Artifact
   ещё не запускались в удалённом репозитории.
+- Свежая локальная проверка: 164 теста прошли, line coverage 87.6% (порог gate
+  80%); `flutter analyze --no-fatal-infos` завершился без ошибок и warnings,
+  остались только 370 info-level lint suggestions; Dart format и `git diff
+  --check` прошли.
+- `flutter build apk --debug` и подписанный obfuscated
+  `flutter build appbundle --release` прошли; локальная подпись AAB проверена
+  `jarsigner` (сертификат self-signed, как обычно для локального upload key).
 - Текущая среда видит только macOS и Chrome. Flutter сообщает о непринятых
   Android SDK licenses и неполной установке Xcode. Поэтому сборки/запуски Android
   и iOS, физические сенсоры, карта с Google Maps key и DevTools на телефоне не

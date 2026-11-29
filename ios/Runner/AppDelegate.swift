@@ -4,7 +4,7 @@ import GoogleMaps
 import MusicKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -14,40 +14,38 @@ import MusicKit
        !mapsKey.hasPrefix("$(") {
       GMSServices.provideAPIKey(mapsKey)
     }
-    GeneratedPluginRegistrant.register(with: self)
-    if let controller = window?.rootViewController as? FlutterViewController {
-      UIDevice.current.isBatteryMonitoringEnabled = true
-      let deviceChannel = FlutterMethodChannel(
-        name: "app.musico/device",
-        binaryMessenger: controller.binaryMessenger
-      )
-      deviceChannel.setMethodCallHandler { call, result in
-        guard call.method == "getBatteryLevel" else {
-          result(FlutterMethodNotImplemented)
-          return
-        }
-        let level = UIDevice.current.batteryLevel
-        result(level < 0 ? nil : Int((level * 100).rounded()))
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    UIDevice.current.isBatteryMonitoringEnabled = true
+    let deviceChannel = FlutterMethodChannel(name: "app.musico/device", binaryMessenger: messenger)
+    deviceChannel.setMethodCallHandler { call, result in
+      guard call.method == "getBatteryLevel" else {
+        result(FlutterMethodNotImplemented)
+        return
       }
-      let musicChannel = FlutterMethodChannel(
-        name: "app.musico/apple_music",
-        binaryMessenger: controller.binaryMessenger
-      )
-      musicChannel.setMethodCallHandler { call, result in
-        Task { @MainActor in
-          do {
-            if #available(iOS 15.0, *) {
-              try await self.handleAppleMusic(call, result: result)
-            } else {
-              result(FlutterError(code: "unsupported", message: "Apple Music requires iOS 15 or later.", details: nil))
-            }
-          } catch {
-            result(FlutterError(code: "apple_music_error", message: error.localizedDescription, details: nil))
+      let level = UIDevice.current.batteryLevel
+      result(level < 0 ? nil : Int((level * 100).rounded()))
+    }
+
+    let musicChannel = FlutterMethodChannel(name: "app.musico/apple_music", binaryMessenger: messenger)
+    musicChannel.setMethodCallHandler { call, result in
+      Task { @MainActor in
+        do {
+          if #available(iOS 15.0, *) {
+            try await self.handleAppleMusic(call, result: result)
+          } else {
+            result(FlutterError(code: "unsupported", message: "Apple Music requires iOS 15 or later.", details: nil))
           }
+        } catch {
+          result(FlutterError(code: "apple_music_error", message: error.localizedDescription, details: nil))
         }
       }
     }
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   @available(iOS 15.0, *)

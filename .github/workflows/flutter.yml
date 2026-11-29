@@ -36,6 +36,16 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test --coverage
       - run: ./tool/check_coverage.sh
+      - name: Isolate stale Gradle transform cache
+        run: |
+          gradle_cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches"
+          quarantine="$RUNNER_TEMP/gradle-transform-cache"
+          mkdir -p "$quarantine"
+          for transforms in "$gradle_cache"/*/transforms; do
+            [[ -d "$transforms" ]] || continue
+            version="$(basename "$(dirname "$transforms")")"
+            mv "$transforms" "$quarantine/$version"
+          done
       - name: Build Android debug APK
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}

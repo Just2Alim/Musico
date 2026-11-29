@@ -14,6 +14,21 @@ import GoogleMaps
       GMSServices.provideAPIKey(mapsKey)
     }
     GeneratedPluginRegistrant.register(with: self)
+    if let controller = window?.rootViewController as? FlutterViewController {
+      UIDevice.current.isBatteryMonitoringEnabled = true
+      let deviceChannel = FlutterMethodChannel(
+        name: "app.musico/device",
+        binaryMessenger: controller.binaryMessenger
+      )
+      deviceChannel.setMethodCallHandler { call, result in
+        guard call.method == "getBatteryLevel" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        let level = UIDevice.current.batteryLevel
+        result(level < 0 ? nil : Int((level * 100).rounded()))
+      }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

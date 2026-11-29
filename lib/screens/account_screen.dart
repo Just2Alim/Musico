@@ -631,7 +631,7 @@ class _AccountScreenState extends State<AccountScreen>
             child: Container(
               padding: EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.surface!.withValues(alpha: 0.8),
+                color: AppTheme.surface.withValues(alpha: 0.8),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -662,7 +662,7 @@ class _AccountScreenState extends State<AccountScreen>
               decoration: BoxDecoration(
                 color: _isEditing
                     ? AppTheme.accent
-                    : AppTheme.surface!.withValues(alpha: 0.8),
+                    : AppTheme.surface.withValues(alpha: 0.8),
                 shape: BoxShape.circle,
               ),
               child: Icon(

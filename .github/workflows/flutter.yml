@@ -23,6 +23,7 @@ jobs:
         with:
           name: musico-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
 
   integration:
     runs-on: ubuntu-latest

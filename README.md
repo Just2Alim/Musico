@@ -62,13 +62,13 @@ Edge Function `report-crash` развернута в связанном Supabase
 | 5 | REST/JSON, loading/error/empty, debounce, refresh | Каталог запрашивается через `http` к Supabase PostgREST; Track, Playlist и Venue используют `json_serializable`. Есть таймаут, поиск с debounce, loading/error/empty, pull-to-refresh и пагинация. Живой `tracks` endpoint отвечает HTTP 200 и возвращает 7 записей, включая 6 реальных лицензированных композиций. Android integration test проверяет поток, паузу, seek, повторное открытие, следующий трек и поиск. |
 | 6 | SharedPreferences, Hive, offline-first | Тема и язык (`ru`/`en`/`kk`) сохраняются через SharedPreferences; кэш каталога, избранного и истории хранится в Hive и используется при сетевой ошибке. |
 | 7 | GoRouter, параметры, auth redirect, адаптация | Named/path routes, защищённые разделы и индексированный shell вкладок; на телефоне используется нижняя панель, на планшете — NavigationRail. Breakpoints сетки и телефон/планшет в portrait/landscape покрыты тестами. |
-| 8 | Auth, профиль, уведомления | Email/password, профиль, RLS и foreground inbox через Supabase Realtime. Google OAuth требует внешних credentials; system push при закрытом приложении не подключён. |
-| 9 | Карта/геолокация | Экран площадок, таблица venues, маркеры и запрос геолокации по нажатию готовы. Для реальной карты нужны Google Maps API key и записи площадок; эти данные ещё не загружены. |
-| 10 | Списки, пагинация, кэш изображений, DevTools | Каталог загружается страницами, обложки кэшируются. Требуемые DevTools замеры и скриншоты ещё не сняты. |
-| 11 | Сенсор/камера, MethodChannel | Android MethodChannel получает заряд батареи; акселерометр переключает трек при встряхивании. Оба сценария требуют проверки на физическом устройстве; iOS battery MethodChannel не реализован. |
-| 12 | CI/CD | GitHub Actions настроен на форматирование, анализ, тесты, debug APK и эмуляторный integration test; реальный GitHub Actions run требует push владельца репозитория. |
-| 13 | Unit/widget/integration, coverage ≥80% | 148 unit/widget tests прошли, line coverage 88.9%; Android integration scenario подтверждён отдельно. Подробности и ограничения записаны в `docs/DEVELOPMENT_STATUS.md`. CI workflow содержит автоматические проверки. |
-| 14 | Release, подпись, crash reporting | Подписанный obfuscated AAB собран локально; Supabase Edge Function и таблица crash reports готовы к deploy. Нужны deploy, заполнение legal/store данных и Play internal testing. |
+| 8 | Backend, профиль, уведомления | По решению автора Supabase Auth/Postgres/RLS заменяют Firebase Auth/Firestore; Supabase Realtime обеспечивает inbox в открытом приложении. Google OAuth требует настройки провайдера; доставка push при закрытом приложении требует отдельного push-транспорта и пока не реализована. |
+| 9 | Карта/геолокация | Экран площадок, маркеры и запрос геолокации готовы. Демо-координаты и адреса добавлены в `supabase/seeds/almaty_venues.sql`; примените миграции и seed. Для тайлов карты нужен ограниченный Google Maps API key. |
+| 10 | Списки, пагинация, кэш изображений, DevTools | Каталог загружается страницами, обложки кэшируются. Свежие DevTools замеры и скриншоты до/после остаются обязательным доказательством; сценарий указан в `docs/PRESENTATION_SCRIPT_RU.md`. |
+| 11 | Сенсор/камера, MethodChannel | Акселерометр переключает трек при встряхивании. Заряд батареи доступен через `MethodChannel` на Android и iOS; нужен запуск и проверка на реальном устройстве. |
+| 12 | CI/CD | GitHub Actions проверяет форматирование, анализ, тесты, покрытие и собирает debug APK/integration flow. Ручной `.github/workflows/android-release.yml` собирает подписанный obfuscated AAB при настроенных GitHub secrets/variables. Удалённый run появится после push. |
+| 13 | Unit/widget/integration, coverage >40% | Unit/widget/integration тесты и пороговый coverage gate настроены на 80%. Свежий прогон и измеренный процент фиксируются в `docs/DEVELOPMENT_STATUS.md`. |
+| 14 | Release, подпись, crash reporting | Android release workflow собирает подписанный obfuscated AAB; Supabase Edge Function принимает минимизированные отчёты ошибок. Нужны пользовательские реквизиты CI, тест доставки отчёта, заполненные legal/store данные и Play Internal Testing. |
 | 15 | Демонстрация и РК2 | Сценарий выступления и архитектурный разбор есть в `docs/PRESENTATION_SCRIPT_RU.md`; DevTools метрики и запись демонстрации ещё не приложены. |
 | 16 | Защита и объяснение кода | Структура, запуск и walkthrough описаны; очная защита и вопросы преподавателя не могут быть выполнены из репозитория. |
 
@@ -95,7 +95,7 @@ Android package ID выбран как `com.just2alim.musico`; перед пуб
 4. Создать плейлист, добавить туда трек, открыть плейлист и показать продолжение воспроизведения в фоне.
 5. Отключить сеть и показать Hive-кэш каталога и сохранённую тему.
 6. Показать маршрут с параметром, RLS policies, unit тест и CI workflow.
-7. На Android-устройстве вызвать MethodChannel и показать батарею; в DevTools сравнить frame time/memory.
+7. На Android/iOS-устройстве вызвать MethodChannel и показать батарею; в DevTools сравнить frame time/memory.
 
 ## Проверка проекта
 

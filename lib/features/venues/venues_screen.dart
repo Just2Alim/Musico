@@ -67,7 +67,16 @@ class _VenuesScreenState extends State<VenuesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Концертные площадки')),
+    appBar: AppBar(
+      title: const Text('Концертные площадки'),
+      actions: [
+        IconButton(
+          tooltip: 'Обновить площадки',
+          onPressed: () => setState(() => _venuesFuture = _loadVenues()),
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
     body: FutureBuilder<List<Venue>>(
       future: _venuesFuture,
       builder: (context, snapshot) {
@@ -100,39 +109,81 @@ class _VenuesScreenState extends State<VenuesScreen> {
               ),
             )
             .toSet();
+        final theme = Theme.of(context);
         return Column(
           children: [
             Expanded(
               flex: 3,
-              child: _mapsKey.isEmpty || kIsWeb
-                  ? _MapSetupNotice(hasKey: _mapsKey.isNotEmpty)
-                  : GoogleMap(
-                      initialCameraPosition: const CameraPosition(
-                        target: _defaultPosition,
-                        zoom: 11,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: .42,
+                        ),
                       ),
-                      markers: markers,
-                      myLocationEnabled: _position != null,
-                      onMapCreated: (controller) => _mapController = controller,
                     ),
+                    child: _mapsKey.isEmpty || kIsWeb
+                        ? _MapSetupNotice(hasKey: _mapsKey.isNotEmpty)
+                        : GoogleMap(
+                            initialCameraPosition: const CameraPosition(
+                              target: _defaultPosition,
+                              zoom: 11,
+                            ),
+                            markers: markers,
+                            myLocationEnabled: _position != null,
+                            onMapCreated: (controller) =>
+                                _mapController = controller,
+                          ),
+                  ),
+                ),
+              ),
             ),
             if (_locationError != null)
               Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  _locationError!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer.withValues(
+                      alpha: .58,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    _locationError!,
+                    style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                  ),
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
                 children: [
-                  Text(
-                    '${venues.length} площадок',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Рядом с тобой',
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${venues.length} ${_venueCountLabel(venues.length)} в каталоге',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
                   IconButton.filledTonal(
                     tooltip: 'Моё местоположение',
                     onPressed: _locateMe,
@@ -143,22 +194,37 @@ class _VenuesScreenState extends State<VenuesScreen> {
             ),
             Expanded(
               flex: 2,
-              child: ListView.builder(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                 itemCount: venues.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final venue = venues[index];
-                  return ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.music_note)),
-                    title: Text(venue.name),
-                    subtitle: Text(venue.address),
-                    onTap: _mapController == null
-                        ? null
-                        : () => _mapController!.animateCamera(
-                            CameraUpdate.newLatLngZoom(
-                              LatLng(venue.latitude, venue.longitude),
-                              15,
+                  return Material(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(20),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 5,
+                      ),
+                      leading: CircleAvatar(
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        foregroundColor: theme.colorScheme.onPrimaryContainer,
+                        child: const Icon(Icons.music_note_rounded),
+                      ),
+                      title: Text(venue.name),
+                      subtitle: Text(venue.address),
+                      trailing: const Icon(Icons.arrow_outward_rounded),
+                      onTap: _mapController == null
+                          ? null
+                          : () => _mapController!.animateCamera(
+                              CameraUpdate.newLatLngZoom(
+                                LatLng(venue.latitude, venue.longitude),
+                                15,
+                              ),
                             ),
-                          ),
+                    ),
                   );
                 },
               ),
@@ -168,6 +234,15 @@ class _VenuesScreenState extends State<VenuesScreen> {
       },
     ),
   );
+}
+
+String _venueCountLabel(int count) {
+  final remainder100 = count % 100;
+  final remainder10 = count % 10;
+  if (remainder100 >= 11 && remainder100 <= 14) return 'площадок';
+  if (remainder10 == 1) return 'площадка';
+  if (remainder10 >= 2 && remainder10 <= 4) return 'площадки';
+  return 'площадок';
 }
 
 class _MapSetupNotice extends StatelessWidget {
@@ -180,11 +255,25 @@ class _MapSetupNotice extends StatelessWidget {
     child: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(
-          hasKey
-              ? 'Карта доступна в нативной Android/iOS сборке. В Web отображается список площадок.'
-              : 'Добавьте ограниченный Google Maps API key для включения карты. Список площадок доступен ниже.',
-          textAlign: TextAlign.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.map_outlined,
+              size: 38,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              hasKey
+                  ? 'Карта доступна в нативной Android/iOS сборке. В Web отображается список площадок.'
+                  : 'Добавьте ограниченный Google Maps API key для включения карты. Список площадок доступен ниже.',
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(height: 1.45),
+            ),
+          ],
         ),
       ),
     ),
@@ -203,6 +292,12 @@ class _MessageState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Icon(
+            Icons.location_off_outlined,
+            size: 38,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 14),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: onRetry, child: const Text('Повторить')),

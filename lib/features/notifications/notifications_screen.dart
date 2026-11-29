@@ -63,7 +63,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Уведомления')),
+    appBar: AppBar(
+      title: const Text('Уведомления'),
+      actions: [
+        IconButton(
+          tooltip: 'Обновить уведомления',
+          onPressed: _refresh,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
     body: FutureBuilder<List<Map<String, dynamic>>>(
       future: _notifications,
       builder: (context, snapshot) {
@@ -88,20 +97,86 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
             itemCount: rows.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final row = rows[index];
               final isRead = row['read_at'] != null;
-              return ListTile(
-                leading: Icon(
-                  isRead
-                      ? Icons.notifications_none
-                      : Icons.notifications_active,
+              final theme = Theme.of(context);
+              return Material(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => _markRead(row),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 22,
+                          backgroundColor: isRead
+                              ? theme.colorScheme.surfaceContainerHighest
+                              : theme.colorScheme.primaryContainer,
+                          foregroundColor: isRead
+                              ? theme.colorScheme.onSurfaceVariant
+                              : theme.colorScheme.onPrimaryContainer,
+                          child: Icon(
+                            isRead
+                                ? Icons.notifications_none_rounded
+                                : Icons.notifications_active_rounded,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 13),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                row['title'] as String? ?? 'Уведомление',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: isRead
+                                      ? FontWeight.w500
+                                      : FontWeight.w700,
+                                ),
+                              ),
+                              if ((row['body'] as String? ?? '')
+                                  .isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  row['body'] as String? ?? '',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (!isRead) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-                title: Text(row['title'] as String? ?? 'Уведомление'),
-                subtitle: Text(row['body'] as String? ?? ''),
-                trailing: isRead ? null : const Icon(Icons.circle, size: 10),
-                onTap: () => _markRead(row),
               );
             },
           ),
@@ -123,8 +198,32 @@ class _NotificationMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.notifications_none_rounded,
+              size: 34,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Музыкальные новости и обновления появятся здесь.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 18),
           OutlinedButton(onPressed: onRetry, child: const Text('Обновить')),
         ],
       ),

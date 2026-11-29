@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../themes/app_theme.dart';
 import 'track_artwork.dart';
 
 class MiniPlayer extends StatelessWidget {
@@ -30,113 +29,105 @@ class MiniPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 65,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: AppTheme.surface,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.canvas.withValues(alpha: 0.5),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            // Cover image
-            Container(
-              width: 50,
-              height: 50,
-              margin: const EdgeInsets.only(left: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-                color: AppTheme.elevatedSurface,
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outline.withValues(alpha: .55)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 72,
+          child: Row(
+            children: [
+              const SizedBox(width: 10),
+              SizedBox.square(
+                dimension: 50,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: TrackArtwork(
+                    imageUrl: coverImageUrl,
+                    title: trackName,
+                    artist: artistName,
+                    borderRadius: 11,
+                    showLabel: false,
+                  ),
+                ),
               ),
-              child: TrackArtwork(
-                imageUrl: coverImageUrl,
-                title: trackName,
-                artist: artistName,
-                borderRadius: 5,
-                showLabel: false,
-              ),
-            ),
-
-            // Track info
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       trackName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w500,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 3),
                     Text(
                       artistName,
-                      style: TextStyle(color: AppTheme.mutedText, fontSize: 12),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-            ),
-
-            // Like button
-            if (onLike != null)
-              IconButton(
-                icon: Icon(
-                  isLiked ? Icons.favorite : Icons.favorite_border,
-                  color: isLiked ? AppTheme.accent : Colors.white,
-                  size: 20,
+              if (onLike != null)
+                IconButton(
+                  tooltip: isLiked ? 'Убрать из избранного' : 'В избранное',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    isLiked ? Icons.favorite : Icons.favorite_border,
+                    color: isLiked ? colors.primary : colors.onSurfaceVariant,
+                    size: 21,
+                  ),
+                  onPressed: onLike,
                 ),
-                onPressed: onLike,
-              ),
-
-            // Play/pause button
-            IconButton(
-              icon: isLoading
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
+              IconButton(
+                tooltip: isLoading
+                    ? 'Загрузка трека'
+                    : isPlaying
+                    ? 'Пауза'
+                    : 'Воспроизвести',
+                visualDensity: VisualDensity.compact,
+                icon: isLoading
+                    ? SizedBox.square(
+                        dimension: 22,
+                        child: CircularProgressIndicator(
+                          color: colors.primary,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Icon(
+                        isPlaying
+                            ? Icons.pause_circle_filled
+                            : Icons.play_circle_filled,
+                        color: colors.onSurface,
+                        size: 32,
                       ),
-                    )
-                  : Icon(
-                      isPlaying
-                          ? Icons.pause_circle_filled
-                          : Icons.play_circle_filled,
-                      color: Colors.white,
-                      size: 32,
-                    ),
-              onPressed: isLoading ? null : onPlayPause,
-            ),
-
-            // Next button
-            if (onNext != null)
-              IconButton(
-                icon: const Icon(
-                  Icons.skip_next,
-                  color: Colors.white,
-                  size: 24,
-                ),
-                onPressed: onNext,
+                onPressed: isLoading ? null : onPlayPause,
               ),
-          ],
+              if (onNext != null)
+                IconButton(
+                  tooltip: 'Следующий трек',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.skip_next, color: colors.onSurface),
+                  onPressed: onNext,
+                ),
+              const SizedBox(width: 4),
+            ],
+          ),
         ),
       ),
     );

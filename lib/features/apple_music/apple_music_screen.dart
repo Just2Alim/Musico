@@ -14,7 +14,7 @@ class AppleMusicScreen extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: controller,
     builder: (context, _) => Scaffold(
-      backgroundColor: AppTheme.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Apple Music'),
         backgroundColor: Colors.transparent,
@@ -100,6 +100,7 @@ class AppleMusicScreen extends StatelessWidget {
                 Text(
                   'Вся твоя музыка — в Musico',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
                     fontSize: 30,
                     height: 1.12,
                     letterSpacing: -0.8,
@@ -188,7 +189,7 @@ class AppleMusicScreen extends StatelessWidget {
     children: [
       Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -199,7 +200,9 @@ class AppleMusicScreen extends StatelessWidget {
                 SizedBox(height: 6),
                 Text(
                   'Ищем прямо в каталоге Apple Music',
-                  style: TextStyle(color: AppTheme.mutedText),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -284,7 +287,15 @@ class _FeatureLine extends StatelessWidget {
     children: [
       Icon(icon, color: AppTheme.accent, size: 20),
       const SizedBox(width: 12),
-      Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
+      Expanded(
+        child: Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: .88),
+            fontSize: 14,
+          ),
+        ),
+      ),
     ],
   );
 }
@@ -297,60 +308,71 @@ class _AppleMusicResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppTheme.surface,
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
     borderRadius: BorderRadius.circular(18),
+    clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onPlay,
       borderRadius: BorderRadius.circular(18),
-      child: Padding(
-        padding: const EdgeInsets.all(11),
-        child: Row(
-          children: [
-            Hero(
-              tag: 'apple-music-art-${track.id}',
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  track.artworkUrl,
-                  width: 58,
-                  height: 58,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const _ArtworkFallback(),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: .36),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Row(
+            children: [
+              Hero(
+                tag: 'apple-music-art-${track.id}',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    track.artworkUrl,
+                    width: 58,
+                    height: 58,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const _ArtworkFallback(size: 58),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${track.artist} · ${track.album}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppTheme.mutedText,
-                      fontSize: 12,
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '${track.artist} · ${track.album}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Воспроизвести ${track.title}',
-              onPressed: onPlay,
-              icon: const Icon(Icons.play_circle_fill_rounded),
-              color: AppTheme.accent,
-              iconSize: 34,
-            ),
-          ],
+              IconButton(
+                tooltip: 'Воспроизвести ${track.title}',
+                onPressed: onPlay,
+                icon: const Icon(Icons.play_circle_fill_rounded),
+                color: AppTheme.accent,
+                iconSize: 34,
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -370,12 +392,14 @@ class _EmptySearchState extends StatelessWidget {
         Icon(
           hasQuery ? Icons.search_off_rounded : Icons.auto_awesome_rounded,
           size: 40,
-          color: AppTheme.mutedText,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         const SizedBox(height: 12),
         Text(
           hasQuery ? 'Ничего не найдено' : 'Попробуй найти трек или артиста',
-          style: const TextStyle(color: AppTheme.mutedText),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     ),
@@ -412,7 +436,7 @@ class _AppleMusicPlayerBar extends StatelessWidget {
                     width: 48,
                     height: 48,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const _ArtworkFallback(),
+                    errorBuilder: (_, _, _) => const _ArtworkFallback(size: 48),
                   ),
                 ),
               ),
@@ -425,7 +449,10 @@ class _AppleMusicPlayerBar extends StatelessWidget {
                       track.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     Text(
                       track.artist,
@@ -471,13 +498,15 @@ class _AppleMusicPlayerBar extends StatelessWidget {
 }
 
 class _ArtworkFallback extends StatelessWidget {
-  const _ArtworkFallback();
+  const _ArtworkFallback({this.size = 58});
+
+  final double size;
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-    width: 58,
-    height: 58,
-    child: ColoredBox(
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: const ColoredBox(
       color: AppTheme.elevatedSurface,
       child: Icon(Icons.music_note_rounded, color: AppTheme.accent),
     ),
@@ -498,9 +527,22 @@ class _ErrorBanner extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: const Color(0xFFFF6B70).withValues(alpha: 0.3)),
     ),
-    child: Text(
-      message,
-      style: const TextStyle(color: Color(0xFFFF9A9E), fontSize: 13),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.info_outline_rounded,
+          color: Color(0xFFFF9A9E),
+          size: 19,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(color: Color(0xFFFF9A9E), fontSize: 13),
+          ),
+        ),
+      ],
     ),
   );
 }

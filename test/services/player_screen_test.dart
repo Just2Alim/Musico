@@ -274,13 +274,13 @@ void main() {
     (tester) async {
       final playback = _Playback();
       await _mount(tester, playback: playback);
-      await tester.tap(find.byIcon(Icons.play_arrow));
+      await tester.tap(find.byTooltip('Воспроизвести'));
       await tester.pump();
-      expect(find.byIcon(Icons.pause), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.pause));
+      expect(find.byTooltip('Пауза'), findsOneWidget);
+      await tester.tap(find.byTooltip('Пауза'));
       await tester.tap(find.byIcon(Icons.skip_previous));
       await tester.tap(find.byIcon(Icons.skip_next));
-      await tester.tap(find.byIcon(Icons.shuffle));
+      await tester.tap(find.byTooltip('Перемешивание'));
       await tester.pump();
       expect(playback.state.shuffleEnabled, isTrue);
       await tester.pumpAndSettle(const Duration(seconds: 2));

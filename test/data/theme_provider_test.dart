@@ -26,4 +26,27 @@ void main() {
 
     expect(theme.themeMode, ThemeMode.light);
   });
+
+  test('persists theme and supported locales', () async {
+    final theme = ThemeProvider();
+    await theme.setTheme(ThemeMode.light);
+    await theme.setLocale(const Locale('en'));
+    expect(theme.themeMode, ThemeMode.light);
+    expect(theme.locale, const Locale('en'));
+
+    await theme.setLocale(const Locale('kk'));
+    expect(theme.locale, const Locale('kk'));
+  });
+
+  test(
+    'rejects unsupported locales without changing the current locale',
+    () async {
+      final theme = ThemeProvider();
+      await expectLater(
+        theme.setLocale(const Locale('fr')),
+        throwsArgumentError,
+      );
+      expect(theme.locale, const Locale('ru'));
+    },
+  );
 }

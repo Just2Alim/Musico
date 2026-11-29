@@ -3,7 +3,8 @@ import 'apple_music_gateway.dart';
 AppleMusicGateway get appleMusicWebGateway => _UnsupportedAppleMusicGateway();
 
 class _UnsupportedAppleMusicGateway implements AppleMusicGateway {
-  Never _unsupported() => throw UnsupportedError('Apple Music web is unavailable.');
+  Never _unsupported() =>
+      throw UnsupportedError('Apple Music web is unavailable.');
 
   @override
   Future<bool> authorize() async => _unsupported();

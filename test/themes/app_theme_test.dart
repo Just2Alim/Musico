@@ -20,5 +20,15 @@ void main() {
       expect(theme.inputDecorationTheme.filled, isTrue);
       expect(theme.inputDecorationTheme.fillColor, AppTheme.surface);
     });
+
+    test('headings keep foreground contrast in light and dark themes', () {
+      final dark = AppTheme.forBrightness(Brightness.dark);
+      final light = AppTheme.forBrightness(Brightness.light);
+
+      expect(dark.textTheme.titleLarge?.color, const Color(0xFFF4F7F5));
+      expect(light.textTheme.titleLarge?.color, const Color(0xFF17201A));
+      expect(dark.textTheme.bodyMedium?.color, AppTheme.mutedText);
+      expect(light.textTheme.bodyMedium?.color, const Color(0xFF66736B));
+    });
   });
 }

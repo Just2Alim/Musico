@@ -398,14 +398,16 @@ class _AccountScreenState extends State<AccountScreen>
               Text(
                 genre,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               Spacer(),
               Text(
                 count.toString(),
-                style: TextStyle(color: AppTheme.mutedText),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -415,7 +417,7 @@ class _AccountScreenState extends State<AccountScreen>
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(4),
-              color: AppTheme.elevatedSurface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
             ),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
@@ -438,20 +440,21 @@ class _AccountScreenState extends State<AccountScreen>
   Widget build(BuildContext context) {
     final playback = context.watch<PlaybackCubit>().state;
     final currentTrack = playback.currentTrack;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: AppTheme.canvas,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
-          // Градиентный фон
+          // Мягкий акцентный свет вместо яркой заливки всей шапки.
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
-                end: Alignment.center,
+                end: const Alignment(0, -.35),
                 colors: [
-                  AppTheme.accent.withValues(alpha: 0.6),
-                  AppTheme.canvas,
+                  AppTheme.accent.withValues(alpha: .12),
+                  theme.scaffoldBackgroundColor,
                 ],
               ),
             ),
@@ -468,20 +471,31 @@ class _AccountScreenState extends State<AccountScreen>
 
                       // Табы
                       Container(
-                        margin: EdgeInsets.symmetric(horizontal: 16),
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
-                          color: AppTheme.surface,
-                          borderRadius: BorderRadius.circular(25),
+                          color: theme.colorScheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant.withValues(
+                              alpha: .42,
+                            ),
+                          ),
                         ),
                         child: TabBar(
                           controller: _tabController,
+                          dividerColor: Colors.transparent,
                           indicator: BoxDecoration(
-                            borderRadius: BorderRadius.circular(25),
+                            borderRadius: BorderRadius.circular(14),
                             color: AppTheme.accent,
                           ),
-                          labelColor: Colors.white,
-                          unselectedLabelColor: AppTheme.mutedText,
-                          tabs: [
+                          labelColor: const Color(0xFF062016),
+                          unselectedLabelColor:
+                              theme.colorScheme.onSurfaceVariant,
+                          labelStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                          tabs: const [
                             Tab(text: 'Профиль'),
                             Tab(text: 'Статистика'),
                             Tab(text: 'Настройки'),
@@ -539,61 +553,46 @@ class _AccountScreenState extends State<AccountScreen>
 
   // Шапка профиля
   Widget _buildProfileHeader() {
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
       child: Row(
         children: [
-          // Кнопка "назад"
-          GestureDetector(
-            onTap: () {
+          IconButton.filledTonal(
+            tooltip: _isEditing ? 'Отменить редактирование' : 'Назад',
+            onPressed: () {
               if (_isEditing) {
                 _toggleEditMode();
-              } else {
+              } else if (Navigator.canPop(context)) {
                 Navigator.pop(context);
               }
             },
-            child: Container(
-              padding: EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppTheme.surface.withValues(alpha: 0.8),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _isEditing ? Icons.close : Icons.arrow_back,
-                color: Colors.white,
-              ),
+            icon: Icon(
+              _isEditing ? Icons.close_rounded : Icons.arrow_back_rounded,
             ),
           ),
-
           Expanded(
             child: Center(
               child: Text(
                 _isEditing ? 'Редактировать профиль' : 'Профиль',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge?.copyWith(fontSize: 19),
               ),
             ),
           ),
-
-          // Кнопка редактирования
-          GestureDetector(
-            onTap: _isEditing ? _saveProfile : _toggleEditMode,
-            child: Container(
-              padding: EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: _isEditing
-                    ? AppTheme.accent
-                    : AppTheme.surface.withValues(alpha: 0.8),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _isEditing ? Icons.check : Icons.edit,
-                color: Colors.white,
-              ),
+          IconButton.filledTonal(
+            tooltip: _isEditing ? 'Сохранить профиль' : 'Редактировать профиль',
+            onPressed: _isEditing ? _saveProfile : _toggleEditMode,
+            style: IconButton.styleFrom(
+              backgroundColor: _isEditing
+                  ? AppTheme.accent
+                  : theme.colorScheme.surfaceContainerHighest,
+              foregroundColor: _isEditing
+                  ? const Color(0xFF062016)
+                  : theme.colorScheme.onSurface,
             ),
+            icon: Icon(_isEditing ? Icons.check_rounded : Icons.edit_rounded),
           ),
         ],
       ),
@@ -611,12 +610,18 @@ class _AccountScreenState extends State<AccountScreen>
             children: [
               CircleAvatar(
                 radius: 60,
-                backgroundColor: AppTheme.elevatedSurface,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest,
                 backgroundImage: _profileImageUrl != null
                     ? NetworkImage(_profileImageUrl!)
                     : null,
                 child: _profileImageUrl == null
-                    ? Icon(Icons.person, size: 60, color: Colors.white)
+                    ? Icon(
+                        Icons.person,
+                        size: 60,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      )
                     : null,
               ),
               if (_isEditing)
@@ -629,7 +634,11 @@ class _AccountScreenState extends State<AccountScreen>
                       color: AppTheme.accent,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.edit, color: Colors.white, size: 18),
+                    child: Icon(
+                      Icons.edit,
+                      color: Theme.of(context).colorScheme.onSurface,
+                      size: 18,
+                    ),
                   ),
                 ),
             ],
@@ -641,17 +650,22 @@ class _AccountScreenState extends State<AccountScreen>
         if (_isEditing)
           TextField(
             controller: _nameController,
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             decoration: InputDecoration(
               labelText: 'Имя',
-              labelStyle: TextStyle(color: AppTheme.mutedText),
+              labelStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               filled: true,
-              fillColor: AppTheme.surface,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide.none,
               ),
-              prefixIcon: Icon(Icons.person, color: AppTheme.mutedText),
+              prefixIcon: Icon(
+                Icons.person,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           )
         else
@@ -659,7 +673,7 @@ class _AccountScreenState extends State<AccountScreen>
             child: Text(
               _userName ?? 'Пользователь',
               style: TextStyle(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
@@ -671,24 +685,32 @@ class _AccountScreenState extends State<AccountScreen>
         if (_isEditing)
           TextField(
             controller: _emailController,
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             decoration: InputDecoration(
               labelText: 'Email',
-              labelStyle: TextStyle(color: AppTheme.mutedText),
+              labelStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               filled: true,
-              fillColor: AppTheme.surface,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide.none,
               ),
-              prefixIcon: Icon(Icons.email, color: AppTheme.mutedText),
+              prefixIcon: Icon(
+                Icons.email,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           )
         else
           Center(
             child: Text(
               _userEmail ?? 'email@example.com',
-              style: TextStyle(color: AppTheme.mutedText, fontSize: 16),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 16,
+              ),
             ),
           ),
         SizedBox(height: 20),
@@ -701,7 +723,7 @@ class _AccountScreenState extends State<AccountScreen>
               Text(
                 'URL аватара',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -709,17 +731,24 @@ class _AccountScreenState extends State<AccountScreen>
               SizedBox(height: 10),
               TextField(
                 controller: _imageUrlController,
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 decoration: InputDecoration(
                   labelText: 'URL изображения',
-                  labelStyle: TextStyle(color: AppTheme.mutedText),
+                  labelStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   filled: true,
-                  fillColor: AppTheme.surface,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: Icon(Icons.image, color: AppTheme.mutedText),
+                  prefixIcon: Icon(
+                    Icons.image,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               SizedBox(height: 30),
@@ -728,7 +757,7 @@ class _AccountScreenState extends State<AccountScreen>
               Text(
                 'Изменить пароль',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -736,52 +765,73 @@ class _AccountScreenState extends State<AccountScreen>
               SizedBox(height: 10),
               TextField(
                 controller: _currentPasswordController,
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 obscureText: true,
                 decoration: InputDecoration(
                   labelText: 'Текущий пароль',
-                  labelStyle: TextStyle(color: AppTheme.mutedText),
+                  labelStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   filled: true,
-                  fillColor: AppTheme.surface,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: Icon(Icons.lock, color: AppTheme.mutedText),
+                  prefixIcon: Icon(
+                    Icons.lock,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               SizedBox(height: 10),
               TextField(
                 controller: _newPasswordController,
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 obscureText: true,
                 decoration: InputDecoration(
                   labelText: 'Новый пароль',
-                  labelStyle: TextStyle(color: AppTheme.mutedText),
+                  labelStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   filled: true,
-                  fillColor: AppTheme.surface,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: Icon(Icons.lock_open, color: AppTheme.mutedText),
+                  prefixIcon: Icon(
+                    Icons.lock_open,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               SizedBox(height: 10),
               TextField(
                 controller: _confirmPasswordController,
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 obscureText: true,
                 decoration: InputDecoration(
                   labelText: 'Подтвердите новый пароль',
-                  labelStyle: TextStyle(color: AppTheme.mutedText),
+                  labelStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   filled: true,
-                  fillColor: AppTheme.surface,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: Icon(Icons.lock_open, color: AppTheme.mutedText),
+                  prefixIcon: Icon(
+                    Icons.lock_open,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -822,8 +872,10 @@ class _AccountScreenState extends State<AccountScreen>
             icon: Icon(Icons.logout),
             label: Text('Выйти'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.elevatedSurface,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
               padding: EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -846,7 +898,7 @@ class _AccountScreenState extends State<AccountScreen>
         Text(
           'Статистика прослушиваний',
           style: TextStyle(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -879,7 +931,7 @@ class _AccountScreenState extends State<AccountScreen>
         Text(
           'Любимые жанры',
           style: TextStyle(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -888,13 +940,15 @@ class _AccountScreenState extends State<AccountScreen>
         Container(
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppTheme.surface,
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(10),
           ),
           child: genres.isEmpty
-              ? const Text(
+              ? Text(
                   'Добавь треки в избранное, чтобы увидеть любимые жанры.',
-                  style: TextStyle(color: AppTheme.mutedText),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 )
               : _buildGenresVisualization(),
         ),
@@ -904,18 +958,20 @@ class _AccountScreenState extends State<AccountScreen>
         Text(
           'Топ исполнителей',
           style: TextStyle(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),
         SizedBox(height: 16),
         if (artists.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 12),
             child: Text(
               'История пока пуста. После прослушивания здесь появятся исполнители.',
-              style: TextStyle(color: AppTheme.mutedText),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           )
         else
@@ -943,7 +999,7 @@ class _AccountScreenState extends State<AccountScreen>
         Text(
           'Настройки аккаунта',
           style: TextStyle(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -979,7 +1035,7 @@ class _AccountScreenState extends State<AccountScreen>
         Text(
           'Настройки воспроизведения',
           style: TextStyle(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -988,9 +1044,9 @@ class _AccountScreenState extends State<AccountScreen>
         Consumer<AudioPlayerAlternativeProvider>(
           builder: (context, player, _) => SwitchListTile(
             secondary: const Icon(Icons.fast_forward, color: AppTheme.accent),
-            title: const Text(
+            title: Text(
               'Автоматически включать следующий трек',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
             value: player.autoPlayNextEnabled,
             onChanged: player.setAutoPlayNextEnabled,
@@ -1003,7 +1059,7 @@ class _AccountScreenState extends State<AccountScreen>
         Text(
           'Дополнительно',
           style: TextStyle(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -1011,14 +1067,19 @@ class _AccountScreenState extends State<AccountScreen>
         SizedBox(height: 16),
         ListTile(
           leading: Icon(Icons.battery_std, color: AppTheme.accent),
-          title: Text('Заряд батареи', style: TextStyle(color: Colors.white)),
+          title: Text(
+            'Заряд батареи',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
           trailing: FutureBuilder<int?>(
             future: DeviceInfoService().batteryLevel(),
             builder: (context, snapshot) => Text(
               snapshot.hasError || snapshot.data == null
                   ? 'Недоступно'
                   : '${snapshot.data}%',
-              style: TextStyle(color: AppTheme.mutedText),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),
@@ -1029,13 +1090,17 @@ class _AccountScreenState extends State<AccountScreen>
           Consumer<AudioPlayerAlternativeProvider>(
             builder: (context, player, _) => SwitchListTile(
               secondary: const Icon(Icons.vibration, color: AppTheme.accent),
-              title: const Text(
+              title: Text(
                 'Переключать трек встряхиванием',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Сильное встряхивание включает следующую композицию',
-                style: TextStyle(color: Colors.white70),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               value: player.shakeToSkipEnabled,
               onChanged: player.setShakeToSkipEnabled,
@@ -1073,7 +1138,7 @@ class _AccountScreenState extends State<AccountScreen>
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -1093,13 +1158,16 @@ class _AccountScreenState extends State<AccountScreen>
               children: [
                 Text(
                   title,
-                  style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 14,
+                  ),
                 ),
                 SizedBox(height: 4),
                 Text(
                   value,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1124,7 +1192,7 @@ class _AccountScreenState extends State<AccountScreen>
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -1135,7 +1203,7 @@ class _AccountScreenState extends State<AccountScreen>
           Text(
             value,
             style: TextStyle(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 22,
               fontWeight: FontWeight.bold,
             ),
@@ -1143,7 +1211,10 @@ class _AccountScreenState extends State<AccountScreen>
           SizedBox(height: 8),
           Text(
             title,
-            style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 14,
+            ),
           ),
         ],
       ),
@@ -1156,14 +1227,16 @@ class _AccountScreenState extends State<AccountScreen>
       margin: EdgeInsets.only(bottom: 10),
       padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 25,
-            backgroundColor: AppTheme.elevatedSurface,
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest,
             child: Text(
               name.substring(0, 1).toUpperCase(),
               style: const TextStyle(color: AppTheme.accent),
@@ -1177,7 +1250,7 @@ class _AccountScreenState extends State<AccountScreen>
                 Text(
                   name,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1185,7 +1258,10 @@ class _AccountScreenState extends State<AccountScreen>
                 SizedBox(height: 4),
                 Text(
                   '$count записей в недавней истории',
-                  style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 14,
+                  ),
                 ),
               ],
             ),
@@ -1207,25 +1283,39 @@ class _AccountScreenState extends State<AccountScreen>
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         decoration: BoxDecoration(
-          color: AppTheme.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white, size: 24),
+            Icon(
+              icon,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 24,
+            ),
             SizedBox(width: 16),
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(color: Colors.white, fontSize: 16),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 16,
+                ),
               ),
             ),
             Text(
               value,
-              style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 14,
+              ),
             ),
             SizedBox(width: 8),
-            Icon(Icons.arrow_forward_ios, color: AppTheme.mutedText, size: 16),
+            Icon(
+              Icons.arrow_forward_ios,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: 16,
+            ),
           ],
         ),
       ),
@@ -1242,17 +1332,20 @@ class _AccountScreenState extends State<AccountScreen>
     return Container(
       padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white, size: 24),
+          Icon(icon, color: Theme.of(context).colorScheme.onSurface, size: 24),
           SizedBox(width: 16),
           Expanded(
             child: Text(
               title,
-              style: TextStyle(color: Colors.white, fontSize: 16),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 16,
+              ),
             ),
           ),
           Switch(
@@ -1277,12 +1370,16 @@ class _AccountScreenState extends State<AccountScreen>
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         decoration: BoxDecoration(
-          color: AppTheme.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white, size: 24),
+            Icon(
+              icon,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 24,
+            ),
             SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -1290,17 +1387,27 @@ class _AccountScreenState extends State<AccountScreen>
                 children: [
                   Text(
                     title,
-                    style: TextStyle(color: Colors.white, fontSize: 16),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 16,
+                    ),
                   ),
                   SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: TextStyle(color: AppTheme.mutedText, fontSize: 12),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios, color: AppTheme.mutedText, size: 16),
+            Icon(
+              Icons.arrow_forward_ios,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: 16,
+            ),
           ],
         ),
       ),
@@ -1313,8 +1420,11 @@ class _AccountScreenState extends State<AccountScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.surface,
-          title: Text('Выберите язык', style: TextStyle(color: Colors.white)),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          title: Text(
+            'Выберите язык',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1331,7 +1441,10 @@ class _AccountScreenState extends State<AccountScreen>
   // Опция выбора языка
   Widget _buildLanguageOption(String language) {
     return ListTile(
-      title: Text(language, style: TextStyle(color: Colors.white)),
+      title: Text(
+        language,
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+      ),
       trailing: _userSettings['language'] == language
           ? Icon(Icons.check, color: AppTheme.accent)
           : null,
@@ -1358,18 +1471,25 @@ class _AccountScreenState extends State<AccountScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.surface,
-          title: Text('Очистить кэш?', style: TextStyle(color: Colors.white)),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          title: Text(
+            'Очистить кэш?',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
           content: Text(
             'Это действие удалит все временные файлы, но сохранит ваши плейлисты и настройки.',
-            style: TextStyle(color: AppTheme.mutedText),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(
                 'Отмена',
-                style: TextStyle(color: AppTheme.mutedText),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             TextButton(
@@ -1405,8 +1525,11 @@ class _AccountScreenState extends State<AccountScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.surface,
-          title: Text('О приложении', style: TextStyle(color: Colors.white)),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          title: Text(
+            'О приложении',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1414,22 +1537,31 @@ class _AccountScreenState extends State<AccountScreen>
               Text(
                 'Musico',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               SizedBox(height: 8),
-              Text('Версия 1.0.0', style: TextStyle(color: AppTheme.mutedText)),
+              Text(
+                'Версия 1.0.0',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
               SizedBox(height: 16),
               Text(
                 'Музыкальное приложение для воспроизведения, организации и обмена музыкой. Создавайте плейлисты, открывайте новую музыку и наслаждайтесь высоким качеством звучания.',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               SizedBox(height: 16),
               Text(
                 '© 2025 Justify Team',
-                style: TextStyle(color: AppTheme.mutedText),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

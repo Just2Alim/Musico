@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 
 import 'apple_music_gateway.dart';
 import 'apple_music_web_stub.dart'
-    if (dart.library.js_interop) 'apple_music_web.dart' as web;
+    if (dart.library.js_interop) 'apple_music_web.dart'
+    as web;
 
 const _appleMusicChannel = 'app.musico/apple_music';
 
@@ -79,4 +80,3 @@ class AppleMusicPlatformGateway implements AppleMusicGateway {
 }
 
 AppleMusicGateway get appleMusicWebGateway => web.appleMusicWebGateway;
-

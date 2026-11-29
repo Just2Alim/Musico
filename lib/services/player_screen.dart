@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../themes/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'dart:ui';
 import 'package:flutter/services.dart';
@@ -18,7 +17,7 @@ class PlayerScreen extends StatefulWidget {
   const PlayerScreen({Key? key, required this.arguments}) : super(key: key);
 
   @override
-  _PlayerScreenState createState() => _PlayerScreenState();
+  State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends State<PlayerScreen>
@@ -100,10 +99,10 @@ class _PlayerScreenState extends State<PlayerScreen>
       setState(() => _userPlaylists = playlists);
     } catch (e) {
       if (!mounted) return;
-      print('Exception in _loadUserPlaylists: $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to load playlists: $e')));
+      debugPrint('Exception in _loadUserPlaylists: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Не удалось загрузить плейлисты: $e')),
+      );
     } finally {
       if (mounted) {
         setState(() => _isLoadingPlaylists = false);
@@ -113,20 +112,20 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   Future<void> _addToPlaylist(int trackId, int playlistId) async {
     try {
-      print('Adding track $trackId to playlist $playlistId');
+      debugPrint('Adding track $trackId to playlist $playlistId');
 
       await context.read<MusicRepository>().addTrack(playlistId, trackId);
       if (!mounted) return;
       {
-        print('Track successfully added to playlist');
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Трек добавлен в плейлист')));
+        debugPrint('Track successfully added to playlist');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Трек добавлен в плейлист')),
+        );
         Navigator.pop(context); // Закрываем bottom sheet
       }
     } catch (e) {
       if (!mounted) return;
-      print('Exception when adding track to playlist: $e');
+      debugPrint('Exception when adding track to playlist: $e');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Произошла ошибка: $e')));
@@ -137,39 +136,37 @@ class _PlayerScreenState extends State<PlayerScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (context) {
+        final colors = Theme.of(context).colorScheme;
         return StatefulBuilder(
           builder: (context, setState) {
             return SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
                       'Опции трека',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  const Divider(color: AppTheme.mutedText),
+                  Divider(color: colors.outlineVariant),
                   if (MusicCredit.supports(track))
                     ListTile(
-                      leading: const Icon(Icons.copyright, color: Colors.white),
-                      title: const Text(
-                        'Авторство и лицензия',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                      subtitle: const Text(
+                      leading: const Icon(Icons.copyright),
+                      title: const Text('Авторство и лицензия'),
+                      subtitle: Text(
                         'Kevin MacLeod · CC BY 4.0',
-                        style: TextStyle(color: Colors.white70),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                       onTap: () => showDialog<void>(
                         context: context,
@@ -188,11 +185,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                       ),
                     ),
                   ListTile(
-                    leading: const Icon(Icons.queue_music, color: Colors.white),
-                    title: const Text(
-                      'В очередь воспроизведения',
-                      style: TextStyle(color: Colors.white),
-                    ),
+                    leading: const Icon(Icons.queue_music),
+                    title: const Text('В очередь воспроизведения'),
                     onTap: () {
                       // Добавляем трек в очередь воспроизведения
                       Provider.of<AudioPlayerAlternativeProvider>(
@@ -218,14 +212,14 @@ class _PlayerScreenState extends State<PlayerScreen>
                                 ? Icons.favorite
                                 : Icons.favorite_border,
                             color: track.isLiked
-                                ? AppTheme.accent
-                                : Colors.white,
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
                           ),
                           title: Text(
                             track.isLiked
                                 ? 'Удалить из избранного'
                                 : 'Добавить в избранное',
-                            style: const TextStyle(color: Colors.white),
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
                           onTap: () async {
                             await _toggleFavorite(track, provider);
@@ -235,15 +229,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                       },
                     ),
                   ListTile(
-                    leading: const Icon(
-                      Icons.link_rounded,
-                      color: Colors.white,
-                    ),
-                    title: const Text(
-                      'Скопировать название трека',
-                      style: TextStyle(color: Colors.white),
-                    ),
+                    leading: const Icon(Icons.link_rounded),
+                    title: const Text('Скопировать название трека'),
                     onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       Navigator.pop(context);
                       await Clipboard.setData(
                         ClipboardData(
@@ -251,7 +240,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                         ),
                       );
                       if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         const SnackBar(
                           content: Text('Название трека скопировано'),
                         ),
@@ -259,14 +248,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                     },
                   ),
                   ListTile(
-                    leading: const Icon(
-                      Icons.info_outline,
-                      color: Colors.white,
-                    ),
-                    title: const Text(
-                      'Информация о треке',
-                      style: TextStyle(color: Colors.white),
-                    ),
+                    leading: const Icon(Icons.info_outline),
+                    title: const Text('Информация о треке'),
                     onTap: () {
                       // Логика для функции "Информация о треке"
                       Navigator.pop(context);
@@ -275,14 +258,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                   ),
                   if (track.source == 'supabase')
                     ListTile(
-                      leading: const Icon(
-                        Icons.playlist_add,
-                        color: Colors.white,
-                      ),
-                      title: const Text(
-                        'Добавить в плейлист',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                      leading: const Icon(Icons.playlist_add),
+                      title: const Text('Добавить в плейлист'),
                       onTap: () {
                         // Закрываем текущий bottom sheet
                         Navigator.pop(context);
@@ -314,7 +291,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         : trackRemaining;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Column(
@@ -397,60 +374,57 @@ class _PlayerScreenState extends State<PlayerScreen>
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (context) {
+        final colors = Theme.of(context).colorScheme;
         return StatefulBuilder(
           builder: (context, setState) {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Text(
                     'Добавить в плейлист',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                const Divider(color: AppTheme.mutedText),
+                Divider(color: colors.outlineVariant),
 
                 // Опция создания нового плейлиста
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.add_circle_outline,
-                    color: AppTheme.accent,
+                    color: colors.primary,
                   ),
-                  title: const Text(
-                    'Создать новый плейлист',
-                    style: TextStyle(color: Colors.white),
-                  ),
+                  title: const Text('Создать новый плейлист'),
                   onTap: () {
                     Navigator.pop(context);
                     _showCreatePlaylistDialog(context, track);
                   },
                 ),
 
-                const Divider(color: AppTheme.mutedText),
+                Divider(color: colors.outlineVariant),
 
                 // Список существующих плейлистов
                 Expanded(
                   child: _isLoadingPlaylists
-                      ? const Center(
+                      ? Center(
                           child: CircularProgressIndicator(
-                            color: AppTheme.accent,
+                            color: colors.primary,
                           ),
                         )
                       : _userPlaylists.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text(
                             'У вас пока нет плейлистов',
-                            style: TextStyle(color: AppTheme.mutedText),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: colors.onSurfaceVariant),
                           ),
                         )
                       : ListView.builder(
@@ -471,23 +445,24 @@ class _PlayerScreenState extends State<PlayerScreen>
                                           fit: BoxFit.cover,
                                         )
                                       : null,
-                                  color: AppTheme.elevatedSurface,
+                                  color: colors.surfaceContainerHighest,
                                 ),
                                 child: playlist['imageUrl'] == null
-                                    ? const Icon(
+                                    ? Icon(
                                         Icons.music_note,
-                                        color: Colors.white,
+                                        color: colors.onSurfaceVariant,
                                         size: 24,
                                       )
                                     : null,
                               ),
                               title: Text(
                                 playlist['name'] ?? 'Без названия',
-                                style: const TextStyle(color: Colors.white),
+                                style: Theme.of(context).textTheme.titleSmall,
                               ),
                               subtitle: Text(
                                 '${playlist['track_count'] ?? playlist['trackCount'] ?? 0} треков',
-                                style: TextStyle(color: AppTheme.mutedText),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
                               ),
                               onTap: () {
                                 _addToPlaylist(track.id, playlist['id']);
@@ -511,34 +486,18 @@ class _PlayerScreenState extends State<PlayerScreen>
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          backgroundColor: AppTheme.surface,
-          title: const Text(
-            'Создать плейлист',
-            style: TextStyle(color: Colors.white),
-          ),
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          title: const Text('Создать плейлист'),
           content: TextField(
             controller: nameController,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Название плейлиста',
-              hintStyle: TextStyle(color: AppTheme.mutedText),
-              filled: true,
-              fillColor: AppTheme.elevatedSurface,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide.none,
-              ),
-            ),
+            decoration: const InputDecoration(hintText: 'Название плейлиста'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Отмена',
-                style: TextStyle(color: AppTheme.mutedText),
-              ),
+              child: const Text('Отмена'),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () async {
                 if (nameController.text.trim().isNotEmpty) {
                   // Создаем плейлист и добавляем в него трек
@@ -549,10 +508,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                   if (context.mounted) Navigator.pop(context);
                 }
               },
-              child: const Text(
-                'Создать',
-                style: TextStyle(color: AppTheme.accent),
-              ),
+              child: const Text('Создать'),
             ),
           ],
         );
@@ -562,13 +518,12 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   Future<void> _createPlaylistAndAddTrack(String name, int trackId) async {
     try {
-      print('Creating playlist "$name" and adding track $trackId');
+      debugPrint('Creating playlist "$name" and adding track $trackId');
 
       // Создаем плейлист
-      final playlistId = await context.read<MusicRepository>().createPlaylist(
-        name,
-      );
-      await context.read<MusicRepository>().addTrack(playlistId, trackId);
+      final repository = context.read<MusicRepository>();
+      final playlistId = await repository.createPlaylist(name);
+      await repository.addTrack(playlistId, trackId);
       if (!mounted) return;
 
       // Обновляем список плейлистов
@@ -579,7 +534,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       );
     } catch (e) {
       if (!mounted) return;
-      print('Exception when creating playlist and adding track: $e');
+      debugPrint('Exception when creating playlist and adding track: $e');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Произошла ошибка: $e')));
@@ -591,11 +546,8 @@ class _PlayerScreenState extends State<PlayerScreen>
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          backgroundColor: AppTheme.surface,
-          title: const Text(
-            'Информация о треке',
-            style: TextStyle(color: Colors.white),
-          ),
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          title: const Text('Информация о треке'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,10 +571,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Закрыть',
-                style: TextStyle(color: AppTheme.accent),
-              ),
+              child: const Text('Закрыть'),
             ),
           ],
         );
@@ -631,18 +580,19 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Widget _infoRow(String label, String value) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           '$label: ',
-          style: const TextStyle(
-            color: AppTheme.mutedText,
-            fontWeight: FontWeight.bold,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
           ),
         ),
         Expanded(
-          child: Text(value, style: const TextStyle(color: Colors.white)),
+          child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
         ),
       ],
     );
@@ -657,9 +607,10 @@ class _PlayerScreenState extends State<PlayerScreen>
         final isPlaying = playback.isPlaying;
         final position = playback.position;
         final duration = playback.duration;
+        final colors = Theme.of(context).colorScheme;
 
         return Scaffold(
-          backgroundColor: AppTheme.canvas,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: track == null
               ? Center(
                   child: Column(
@@ -668,7 +619,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                       if (playback.errorMessage.isEmpty)
                         const CircularProgressIndicator()
                       else ...[
-                        Text(playback.errorMessage),
+                        Text(
+                          playback.errorMessage,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
                         const SizedBox(height: 12),
                         FilledButton(
                           onPressed: () =>
@@ -686,8 +640,11 @@ class _PlayerScreenState extends State<PlayerScreen>
                     // Background with blur
                     Container(
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xff174c43), Color(0xff15131e)],
+                        gradient: LinearGradient(
+                          colors: [
+                            colors.primary.withValues(alpha: .25),
+                            Theme.of(context).scaffoldBackgroundColor,
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -695,7 +652,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                       child: BackdropFilter(
                         filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                         child: Container(
-                          color: AppTheme.canvas.withValues(alpha: 0.7),
+                          color: Theme.of(
+                            context,
+                          ).scaffoldBackgroundColor.withValues(alpha: 0.72),
                         ),
                       ),
                     ),
@@ -714,19 +673,21 @@ class _PlayerScreenState extends State<PlayerScreen>
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 IconButton(
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.keyboard_arrow_down,
-                                    color: Colors.white,
+                                    color: colors.onSurface,
                                     size: 30,
                                   ),
                                   onPressed: () => Navigator.pop(context),
                                 ),
-                                const Text(
-                                  'NOW PLAYING',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                Text(
+                                  'СЕЙЧАС ИГРАЕТ',
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        color: colors.onSurfaceVariant,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.2,
+                                      ),
                                 ),
                                 Consumer<AudioPlayerAlternativeProvider>(
                                   builder: (context, sleepTimer, _) =>
@@ -740,8 +701,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                                               ? Icons.timer_rounded
                                               : Icons.bedtime_outlined,
                                           color: sleepTimer.sleepTimerActive
-                                              ? AppTheme.accent
-                                              : Colors.white,
+                                              ? colors.primary
+                                              : colors.onSurface,
                                         ),
                                         onPressed: () => _showSleepTimerOptions(
                                           context,
@@ -751,9 +712,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                                       ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.more_vert,
-                                    color: Colors.white,
+                                    color: colors.onSurface,
                                   ),
                                   onPressed: () {
                                     _showOptionsBottomSheet(context, track);
@@ -768,34 +729,40 @@ class _PlayerScreenState extends State<PlayerScreen>
                             flex: 4,
                             child: Padding(
                               padding: const EdgeInsets.all(30.0),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(15),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppTheme.canvas.withValues(
-                                        alpha: 0.3,
+                              child: AnimatedScale(
+                                scale: isPlaying ? 1 : .94,
+                                duration: const Duration(milliseconds: 420),
+                                curve: Curves.easeOutCubic,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(24),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: colors.primary.withValues(
+                                          alpha: isPlaying ? .18 : .08,
+                                        ),
+                                        spreadRadius: 2,
+                                        blurRadius: 32,
+                                        offset: const Offset(0, 12),
                                       ),
-                                      spreadRadius: 1,
-                                      blurRadius: 15,
-                                      offset: const Offset(0, 5),
-                                    ),
-                                  ],
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xff287b65),
-                                      Color(0xff292040),
                                     ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        colors.primary,
+                                        colors.secondary,
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
                                   ),
-                                ),
-                                child: TrackArtwork(
-                                  imageUrl: track.coverImageUrl,
-                                  title: track.name,
-                                  artist: track.artist,
-                                  borderRadius: 15,
-                                  showLabel: false,
+                                  clipBehavior: Clip.antiAlias,
+                                  child: TrackArtwork(
+                                    imageUrl: track.coverImageUrl,
+                                    title: track.name,
+                                    artist: track.artist,
+                                    borderRadius: 24,
+                                    showLabel: false,
+                                  ),
                                 ),
                               ),
                             ),
@@ -822,21 +789,26 @@ class _PlayerScreenState extends State<PlayerScreen>
                                           children: [
                                             Text(
                                               track.name,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 22,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .headlineSmall
+                                                  ?.copyWith(
+                                                    fontSize: 24,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                             const SizedBox(height: 5),
                                             Text(
                                               track.artist,
-                                              style: const TextStyle(
-                                                color: AppTheme.mutedText,
-                                                fontSize: 16,
-                                              ),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyLarge
+                                                  ?.copyWith(
+                                                    color:
+                                                        colors.onSurfaceVariant,
+                                                  ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
@@ -849,8 +821,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                                               ? Icons.favorite
                                               : Icons.favorite_border,
                                           color: track.isLiked
-                                              ? AppTheme.accent
-                                              : Colors.white,
+                                              ? colors.primary
+                                              : colors.onSurfaceVariant,
                                           size: 30,
                                         ),
                                         onPressed: () => _toggleFavorite(
@@ -885,15 +857,15 @@ class _PlayerScreenState extends State<PlayerScreen>
                                       children: [
                                         Text(
                                           _formatDuration(position),
-                                          style: const TextStyle(
-                                            color: AppTheme.mutedText,
+                                          style: TextStyle(
+                                            color: colors.onSurfaceVariant,
                                             fontSize: 12,
                                           ),
                                         ),
                                         Text(
                                           _formatDuration(duration),
-                                          style: const TextStyle(
-                                            color: AppTheme.mutedText,
+                                          style: TextStyle(
+                                            color: colors.onSurfaceVariant,
                                             fontSize: 12,
                                           ),
                                         ),
@@ -908,11 +880,12 @@ class _PlayerScreenState extends State<PlayerScreen>
                                           MainAxisAlignment.spaceEvenly,
                                       children: [
                                         IconButton(
+                                          tooltip: 'Перемешивание',
                                           icon: Icon(
                                             Icons.shuffle,
                                             color: playback.shuffleEnabled
-                                                ? AppTheme.accent
-                                                : Colors.white,
+                                                ? colors.primary
+                                                : colors.onSurfaceVariant,
                                           ),
                                           onPressed: () {
                                             context
@@ -935,9 +908,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                                           },
                                         ),
                                         IconButton(
-                                          icon: const Icon(
+                                          tooltip: 'Предыдущий трек',
+                                          icon: Icon(
                                             Icons.skip_previous,
-                                            color: Colors.white,
+                                            color: colors.onSurface,
                                             size: 36,
                                           ),
                                           onPressed: () {
@@ -952,9 +926,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                                           isPlaying,
                                         ),
                                         IconButton(
-                                          icon: const Icon(
+                                          tooltip: 'Следующий трек',
+                                          icon: Icon(
                                             Icons.skip_next,
-                                            color: Colors.white,
+                                            color: colors.onSurface,
                                             size: 36,
                                           ),
                                           onPressed: () {
@@ -964,11 +939,12 @@ class _PlayerScreenState extends State<PlayerScreen>
                                           },
                                         ),
                                         IconButton(
+                                          tooltip: 'Повтор',
                                           icon: Icon(
                                             Icons.repeat,
                                             color: playback.repeatEnabled
-                                                ? AppTheme.accent
-                                                : Colors.white,
+                                                ? colors.primary
+                                                : colors.onSurfaceVariant,
                                           ),
                                           onPressed: () {
                                             context
@@ -1012,17 +988,24 @@ class _PlayerScreenState extends State<PlayerScreen>
     bool isLoading,
     bool isPlaying,
   ) {
+    final primary = Theme.of(context).colorScheme.primary;
     if (isLoading) {
       return Container(
         width: 70,
         height: 70,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppTheme.accent.withValues(alpha: 0.7),
+          color: primary.withValues(alpha: 0.18),
         ),
-        child: const CircularProgressIndicator(
-          color: Colors.white,
-          strokeWidth: 3,
+        child: Center(
+          child: SizedBox.square(
+            dimension: 30,
+            child: CircularProgressIndicator(
+              color: primary,
+              strokeWidth: 3,
+              semanticsLabel: 'Загрузка трека',
+            ),
+          ),
         ),
       );
     }
@@ -1032,10 +1015,10 @@ class _PlayerScreenState extends State<PlayerScreen>
       height: 70,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppTheme.accent,
+        color: primary,
         boxShadow: [
           BoxShadow(
-            color: AppTheme.accent.withValues(alpha: 0.3),
+            color: primary.withValues(alpha: 0.2),
             spreadRadius: 1,
             blurRadius: 8,
             offset: const Offset(0, 2),
@@ -1043,10 +1026,17 @@ class _PlayerScreenState extends State<PlayerScreen>
         ],
       ),
       child: IconButton(
-        icon: Icon(
-          isPlaying ? Icons.pause : Icons.play_arrow,
-          color: Colors.white,
-          size: 40,
+        tooltip: isPlaying ? 'Пауза' : 'Воспроизвести',
+        icon: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          transitionBuilder: (child, animation) =>
+              ScaleTransition(scale: animation, child: child),
+          child: Icon(
+            isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            key: ValueKey(isPlaying),
+            color: Theme.of(context).colorScheme.onPrimary,
+            size: 40,
+          ),
         ),
         onPressed: () => context.read<PlaybackCubit>().togglePlayPause(),
       ),

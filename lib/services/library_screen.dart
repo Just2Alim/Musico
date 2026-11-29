@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../features/player/playback_cubit.dart';
 
 import '../providers/music_data_provider.dart';
+import '../widgets/track_artwork.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, this.initialTabIndex = 0});
@@ -121,19 +122,42 @@ class _PlaylistsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     if (playlists.isEmpty) {
       return _RefreshableEmpty(
         onRefresh: onRefresh,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Icon(Icons.queue_music, size: 48),
-            const SizedBox(height: 16),
-            const Text('Создайте первый плейлист'),
-            const SizedBox(height: 16),
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Icon(
+                Icons.queue_music_rounded,
+                size: 34,
+                color: colors.primary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Создайте первый плейлист',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Соберите любимые треки в одну подборку',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 22),
             FilledButton.icon(
               onPressed: onCreate,
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
               label: const Text('Создать плейлист'),
             ),
           ],
@@ -144,17 +168,73 @@ class _PlaylistsList extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         itemCount: playlists.length,
         itemBuilder: (context, index) {
           final playlist = playlists[index];
-          return ListTile(
-            leading: const Icon(Icons.queue_music),
-            title: Text(playlist.name),
-            subtitle: Text('${playlist.trackCount} треков'),
-            onTap: () async {
-              await context.push('/playlist/${playlist.id}');
-              if (context.mounted) await onRefresh();
-            },
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () async {
+                  await context.push('/playlist/${playlist.id}');
+                  if (context.mounted) await onRefresh();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              colors.primary.withValues(alpha: .8),
+                              colors.secondary.withValues(alpha: .7),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.queue_music_rounded,
+                          color: colors.onPrimary,
+                          size: 27,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              playlist.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              '${playlist.trackCount} треков',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           );
         },
       ),
@@ -169,33 +249,86 @@ class _TracksList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (tracks.isEmpty)
+    if (tracks.isEmpty) {
       return _RefreshableEmpty(
         onRefresh: onRefresh,
-        child: const Text('Пока здесь пусто'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.music_note_rounded,
+              size: 46,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Пока здесь пусто',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Добавленные треки появятся на этой вкладке',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+        ),
       );
+    }
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         itemCount: tracks.length,
         itemBuilder: (context, index) {
           final track = Map<String, dynamic>.from(tracks[index] as Map);
           final id = track['id'] as int? ?? 0;
-          return ListTile(
-            leading: const Icon(Icons.music_note),
-            title: Text(track['name'] as String? ?? 'Трек'),
-            subtitle: Text(track['artist'] as String? ?? 'Исполнитель'),
-            onTap: () async {
-              await context.read<PlaybackCubit>().playTracks(
-                List<Map<String, dynamic>>.from(tracks),
-                id,
-              );
-              if (context.mounted) {
-                await context.push('/player/$id');
-                if (context.mounted) await onRefresh();
-              }
-            },
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Card(
+              child: ListTile(
+                leading: SizedBox.square(
+                  dimension: 48,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: TrackArtwork(
+                      imageUrl:
+                          track['cover_image_url'] as String? ??
+                          track['cover_url'] as String?,
+                      title: track['name'] as String? ?? 'Трек',
+                      artist: track['artist'] as String? ?? 'Исполнитель',
+                      borderRadius: 10,
+                      showLabel: false,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  track['name'] as String? ?? 'Трек',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  track['artist'] as String? ?? 'Исполнитель',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Icon(
+                  Icons.play_circle_outline_rounded,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                onTap: () async {
+                  await context.read<PlaybackCubit>().playTracks(
+                    List<Map<String, dynamic>>.from(tracks),
+                    id,
+                  );
+                  if (context.mounted) {
+                    await context.push('/player/$id');
+                    if (context.mounted) await onRefresh();
+                  }
+                },
+              ),
+            ),
           );
         },
       ),
@@ -238,8 +371,9 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
   }
 
   void _submit() {
-    if (_formKey.currentState!.validate())
+    if (_formKey.currentState!.validate()) {
       Navigator.of(context).pop(_name.text.trim());
+    }
   }
 
   @override

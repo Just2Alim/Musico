@@ -54,7 +54,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Almaty Arena'), findsOneWidget);
-    expect(find.text('1 площадок'), findsOneWidget);
+    expect(find.textContaining('1 площадка'), findsOneWidget);
   });
 
   testWidgets('reports when the user denies location permission', (

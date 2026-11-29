@@ -61,7 +61,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('apple-music-search')), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('apple-music-search')), 'fresh');
+    await tester.enterText(
+      find.byKey(const Key('apple-music-search')),
+      'fresh',
+    );
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.text('Fresh Signal'), findsOneWidget);
@@ -70,28 +73,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.currentTrack?.id, '123');
     expect(find.text('Fresh Signal'), findsWidgets);
-    expect(gateway.calls, containsAll(['authorize', 'search:fresh', 'play:123']));
-  });
-
-  testWidgets('shows guidance and retains local library fallback after cancellation', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 1000);
-    tester.view.devicePixelRatio = 1;
-    final gateway = _CancelledGateway();
-    final controller = AppleMusicController(gateway);
-    await tester.pumpWidget(
-      MaterialApp(home: AppleMusicScreen(controller: controller)),
+    expect(
+      gateway.calls,
+      containsAll(['authorize', 'search:fresh', 'play:123']),
     );
-
-    await tester.tap(find.text('Подключить Apple Music'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('отменил разрешение'), findsOneWidget);
-    expect(find.textContaining('Продолжить с каталогом Musico'), findsOneWidget);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
   });
+
+  testWidgets(
+    'shows guidance and retains local library fallback after cancellation',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1;
+      final gateway = _CancelledGateway();
+      final controller = AppleMusicController(gateway);
+      await tester.pumpWidget(
+        MaterialApp(home: AppleMusicScreen(controller: controller)),
+      );
+
+      await tester.tap(find.text('Подключить Apple Music'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('отменил разрешение'), findsOneWidget);
+      expect(
+        find.textContaining('Продолжить с каталогом Musico'),
+        findsOneWidget,
+      );
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    },
+  );
 }
 
 class _CancelledGateway extends _FakeGateway {

@@ -72,16 +72,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final playback = context.watch<PlaybackCubit>().state;
     final musicProvider = Provider.of<MusicDataProvider>(context);
     final currentTrack = playback.currentTrack;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final screenSize = MediaQuery.of(context).size;
     final contentInset = screenSize.width > 1320
         ? (screenSize.width - 1320) / 2
         : 20.0;
 
     return Scaffold(
-      backgroundColor: AppTheme.canvas,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
-          // Gradient background
+          // A quiet tint gives the home screen depth without lowering text contrast.
           Container(
             width: screenSize.width,
             height: screenSize.height,
@@ -90,11 +92,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppTheme.accent.withValues(alpha: 0.3),
-                  AppTheme.canvas.withValues(alpha: 0.95),
-                  AppTheme.canvas,
+                  AppTheme.accent.withValues(alpha: isDark ? 0.13 : 0.10),
+                  theme.scaffoldBackgroundColor.withValues(alpha: 0.94),
+                  theme.scaffoldBackgroundColor,
                 ],
-                stops: [0.0, 0.2, 0.5],
+                stops: const [0.0, 0.22, 0.58],
               ),
             ),
           ),
@@ -112,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   // App Bar
                   SliverAppBar(
                     backgroundColor: _showAppBarBackground
-                        ? AppTheme.canvas.withValues(alpha: 0.9)
+                        ? theme.scaffoldBackgroundColor.withValues(alpha: 0.94)
                         : Colors.transparent,
                     floating: true,
                     pinned: true,
@@ -122,9 +124,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: Text(
                         _getGreeting(),
                         style: const TextStyle(
-                          color: Colors.white,
                           fontWeight: FontWeight.bold,
-                          fontSize: 22,
+                          fontSize: 25,
+                          letterSpacing: -0.45,
                         ),
                       ),
                       titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
@@ -132,27 +134,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     actions: [
                       IconButton(
                         tooltip: 'Концертные площадки',
-                        icon: const Icon(
-                          Icons.map_outlined,
-                          color: Colors.white,
-                        ),
+                        icon: const Icon(Icons.map_outlined),
                         onPressed: () => context.push('/venues'),
                       ),
                       IconButton(
                         tooltip: 'Аккаунт и настройки',
-                        icon: const Icon(
-                          Icons.notifications_none,
-                          color: Colors.white,
-                        ),
+                        icon: const Icon(Icons.notifications_none),
                         onPressed: () {
                           context.push('/notifications');
                         },
                       ),
                       IconButton(
-                        icon: const Icon(
-                          Icons.settings_outlined,
-                          color: Colors.white,
-                        ),
+                        icon: const Icon(Icons.settings_outlined),
                         onPressed: () => context.push('/account'),
                       ),
                       const SizedBox(width: 8),

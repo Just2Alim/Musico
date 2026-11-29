@@ -28,4 +28,25 @@ void main() {
     expect(find.text('Имя'), findsOneWidget);
     expect(find.text('Зарегистрироваться'), findsOneWidget);
   });
+
+  testWidgets('auth screens use the active light theme colors', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.lightTheme, home: const LoginScreen()),
+    );
+
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      const Color(0xFFF5F8F6),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.lightTheme, home: const RegisterScreen()),
+    );
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      const Color(0xFFF5F8F6),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

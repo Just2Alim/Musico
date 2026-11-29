@@ -127,9 +127,11 @@ class _SearchScreenState extends State<SearchScreen>
   Widget build(BuildContext context) {
     final playback = context.watch<PlaybackCubit>().state;
     final currentTrack = playback.currentTrack;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: AppTheme.canvas,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
           SafeArea(
@@ -140,37 +142,33 @@ class _SearchScreenState extends State<SearchScreen>
                   padding: const EdgeInsets.all(16.0),
                   child: TextField(
                     controller: _searchController,
-                    style: const TextStyle(color: Colors.white),
-                    cursorColor: AppTheme.accent,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colors.onSurface,
+                    ),
+                    cursorColor: colors.primary,
                     decoration: InputDecoration(
                       hintText: 'Поиск треков, исполнителей и плейлистов',
-                      hintStyle: TextStyle(color: AppTheme.mutedText),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: AppTheme.mutedText,
-                      ),
+                      hintStyle: TextStyle(color: colors.onSurfaceVariant),
+                      prefixIcon: const Icon(Icons.search),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(
-                                Icons.clear,
-                                color: AppTheme.mutedText,
-                              ),
+                              icon: const Icon(Icons.clear),
                               onPressed: () {
                                 _searchController.clear();
                               },
                             )
                           : null,
                       filled: true,
-                      fillColor: AppTheme.surface,
+                      fillColor: colors.surface,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide(
-                          color: AppTheme.accent,
-                          width: 1.0,
+                          color: colors.primary,
+                          width: 1.4,
                         ),
                       ),
                     ),
@@ -184,7 +182,7 @@ class _SearchScreenState extends State<SearchScreen>
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
                       _searchNotice,
-                      style: const TextStyle(color: Colors.amber),
+                      style: TextStyle(color: colors.error),
                     ),
                   ),
 
@@ -192,14 +190,14 @@ class _SearchScreenState extends State<SearchScreen>
                 if (_searchQuery.isNotEmpty)
                   TabBar(
                     controller: _tabController,
-                    indicatorColor: AppTheme.accent,
+                    indicatorColor: colors.primary,
                     tabs: const [
                       Tab(text: 'Треки'),
                       Tab(text: 'Исполнители'),
                       Tab(text: 'Плейлисты'),
                     ],
-                    labelColor: Colors.white,
-                    unselectedLabelColor: AppTheme.mutedText,
+                    labelColor: colors.onSurface,
+                    unselectedLabelColor: colors.onSurfaceVariant,
                   ),
 
                 // Search results or categories
@@ -261,18 +259,18 @@ class _SearchScreenState extends State<SearchScreen>
 
   // Search categories grid (when not searching)
   Widget _buildSearchCategories() {
-    // Sample categories
-    final categories = [
-      {'name': 'Pop', 'color': Colors.pink},
-      {'name': 'Rock', 'color': Colors.purple},
-      {'name': 'Hip Hop', 'color': Colors.orange},
-      {'name': 'Electronic', 'color': Colors.blue},
-      {'name': 'R&B', 'color': Colors.red},
-      {'name': 'Classical', 'color': Colors.teal},
-      {'name': 'Jazz', 'color': Colors.amber},
-      {'name': 'Metal', 'color': AppTheme.mutedText},
-      {'name': 'Folk', 'color': Colors.brown},
-      {'name': 'Indie', 'color': Colors.indigo},
+    final colors = Theme.of(context).colorScheme;
+    final categories = <(String, Color, IconData)>[
+      ('Pop', const Color(0xFFCC3979), Icons.graphic_eq_rounded),
+      ('Rock', const Color(0xFF7A55C7), Icons.graphic_eq_rounded),
+      ('Hip Hop', const Color(0xFFD17D35), Icons.mic_external_on_rounded),
+      ('Electronic', const Color(0xFF287C91), Icons.sensors_rounded),
+      ('R&B', const Color(0xFF9D4F68), Icons.favorite_rounded),
+      ('Classical', const Color(0xFF43877B), Icons.piano_rounded),
+      ('Jazz', const Color(0xFFB08A39), Icons.slow_motion_video_rounded),
+      ('Metal', const Color(0xFF52656C), Icons.bolt_rounded),
+      ('Folk', const Color(0xFF95614A), Icons.park_rounded),
+      ('Indie', const Color(0xFF4C63A8), Icons.album_rounded),
     ];
 
     return Padding(
@@ -280,15 +278,16 @@ class _SearchScreenState extends State<SearchScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Обзор категорий',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
+          Text(
+            'Найди своё звучание',
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 5),
+          Text(
+            'Выбери жанр или ищи конкретный трек',
+            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+          ),
+          const SizedBox(height: 18),
           Expanded(
             child: GridView.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -299,25 +298,65 @@ class _SearchScreenState extends State<SearchScreen>
               ),
               itemCount: categories.length,
               itemBuilder: (context, index) {
-                return GestureDetector(
-                  onTap: () {
-                    _searchController.text =
-                        categories[index]['name'] as String;
-                    _submitSearch(_searchController.text);
-                  },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      color: categories[index]['color'] as Color,
-                    ),
-                    child: Center(
-                      child: Text(
-                        categories[index]['name'] as String,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
+                final (name, color, icon) = categories[index];
+                return Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      _searchController.text = name;
+                      _submitSearch(_searchController.text);
+                    },
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            color,
+                            Color.lerp(color, colors.surface, .55)!,
+                          ],
                         ),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: .10),
+                        ),
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            right: -14,
+                            top: -18,
+                            child: Icon(
+                              icon,
+                              size: 94,
+                              color: Colors.white.withValues(alpha: .12),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  icon,
+                                  size: 22,
+                                  color: Colors.white.withValues(alpha: .88),
+                                ),
+                                Text(
+                                  name,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

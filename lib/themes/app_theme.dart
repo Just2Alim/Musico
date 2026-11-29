@@ -47,19 +47,32 @@ class AppTheme {
       textTheme: Typography.material2021().white
           .apply(bodyColor: foreground, displayColor: foreground)
           .copyWith(
-            headlineSmall: const TextStyle(
+            headlineSmall: TextStyle(
+              color: foreground,
               fontSize: 24,
               fontWeight: FontWeight.w700,
+              letterSpacing: -0.45,
+              height: 1.12,
             ),
-            titleLarge: const TextStyle(
+            titleLarge: TextStyle(
+              color: foreground,
               fontSize: 22,
               fontWeight: FontWeight.w700,
+              letterSpacing: -0.35,
+              height: 1.15,
             ),
-            titleMedium: const TextStyle(
+            titleMedium: TextStyle(
+              color: foreground,
               fontSize: 16,
               fontWeight: FontWeight.w600,
+              letterSpacing: -0.1,
             ),
-            bodyMedium: TextStyle(fontSize: 14, color: secondaryText),
+            bodyLarge: TextStyle(fontSize: 15, color: foreground, height: 1.4),
+            bodyMedium: TextStyle(
+              fontSize: 14,
+              color: secondaryText,
+              height: 1.4,
+            ),
           ),
       appBarTheme: AppBarTheme(
         backgroundColor: background,
@@ -77,7 +90,8 @@ class AppTheme {
         color: panel,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: panel,
@@ -130,6 +144,20 @@ class AppTheme {
           borderSide: BorderSide(color: scheme.error),
         ),
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: accent,
+        selectionColor: accent.withValues(alpha: 0.28),
+        selectionHandleColor: accent,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: raised,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: scheme.outline.withValues(alpha: 0.6)),
+        ),
+        textStyle: TextStyle(color: foreground, fontSize: 12),
+        waitDuration: const Duration(milliseconds: 500),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: accent,
@@ -166,24 +194,36 @@ class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: panel,
         surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: secondaryText,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outline.withValues(alpha: 0.5),
+        color: scheme.outline.withValues(alpha: 0.42),
+        thickness: 1,
+        space: 1,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: accent),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: raised,
         contentTextStyle: TextStyle(color: foreground),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       listTileTheme: ListTileThemeData(
+        tileColor: panel,
         iconColor: secondaryText,
         textColor: foreground,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titleTextStyle: TextStyle(
+          color: foreground,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+        subtitleTextStyle: TextStyle(color: secondaryText, fontSize: 13),
       ),
     );
   }

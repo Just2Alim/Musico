@@ -20,43 +20,64 @@ class AlbumCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 160,
-        margin: const EdgeInsets.only(right: 16),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final cover = AspectRatio(aspectRatio: 1, child: _buildCover());
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (constraints.hasBoundedHeight)
-                  Flexible(child: cover)
-                else
-                  cover,
-                const SizedBox(height: 10),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: TextStyle(color: AppTheme.mutedText, fontSize: 12),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
-            );
-          },
+    final foreground = Theme.of(context).colorScheme.onSurface;
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    return SizedBox(
+      width: 160,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final cover = AspectRatio(
+                    aspectRatio: 1,
+                    child: _buildCover(),
+                  );
+                  final labels = <Widget>[
+                    const SizedBox(height: 10),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: foreground,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle!,
+                        style: TextStyle(color: secondary, fontSize: 12),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ];
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (constraints.hasBoundedHeight)
+                        Flexible(child: cover)
+                      else
+                        cover,
+                      ...labels,
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -65,7 +86,7 @@ class AlbumCard extends StatelessWidget {
   Widget _buildCover() => Container(
     width: 160,
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(16),
       color: AppTheme.elevatedSurface,
       boxShadow: [
         BoxShadow(
@@ -79,7 +100,7 @@ class AlbumCard extends StatelessWidget {
       imageUrl: imageUrl,
       title: title,
       artist: subtitle ?? 'Musico',
-      borderRadius: 8,
+      borderRadius: 16,
       showLabel: false,
     ),
   );

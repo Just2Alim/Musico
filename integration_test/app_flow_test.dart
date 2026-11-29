@@ -32,10 +32,10 @@ void main() {
       tester,
       () => find.text('Moonlight Beach').evaluate().isNotEmpty,
     );
-    final moonlightTrack = find.text('Moonlight Beach').first;
-    await tester.ensureVisible(moonlightTrack);
+    final playMoonlight = find.byTooltip('Воспроизвести Moonlight Beach').first;
+    await tester.ensureVisible(playMoonlight);
     await tester.pumpAndSettle();
-    await tester.tap(moonlightTrack);
+    await tester.tap(playMoonlight);
     await waitFor(
       tester,
       () => find.byType(PlayerScreen).evaluate().isNotEmpty,
@@ -46,7 +46,7 @@ void main() {
     expect(player.currentTrack?.name, 'Moonlight Beach');
     expect(player.duration.inSeconds, greaterThan(300));
     expect(player.errorMessage, isEmpty);
-    await tester.tap(find.byIcon(Icons.pause).first);
+    await tester.tap(find.byTooltip('Пауза').first);
     await waitFor(tester, () => !player.isPlaying);
     await player.seekTo(const Duration(seconds: 30));
     await waitFor(tester, () => player.position.inSeconds >= 29);

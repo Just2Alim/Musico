@@ -16,16 +16,15 @@ class _AppleMusicWebGateway implements AppleMusicGateway {
     if (method == 'authorize') {
       _configureAppleMusic(SupabaseConfig.url, SupabaseConfig.anonKey);
     }
-    final promise = _webInvoke.callAsFunction(
-      null,
-      method.toJS,
-      args.jsify(),
-    ) as JSPromise<JSAny?>;
+    final promise =
+        _webInvoke.callAsFunction(null, method.toJS, args.jsify())
+            as JSPromise<JSAny?>;
     return promise.toDart;
   }
 
   @override
-  Future<bool> authorize() async => (await _call('authorize'))!.dartify() as bool;
+  Future<bool> authorize() async =>
+      (await _call('authorize'))!.dartify() as bool;
 
   @override
   Future<List<AppleMusicTrack>> search(String query) async {
@@ -37,13 +36,27 @@ class _AppleMusicWebGateway implements AppleMusicGateway {
   }
 
   @override
-  Future<void> play(String songId) async { await _call('play', [songId]); }
+  Future<void> play(String songId) async {
+    await _call('play', [songId]);
+  }
+
   @override
-  Future<void> pause() async { await _call('pause'); }
+  Future<void> pause() async {
+    await _call('pause');
+  }
+
   @override
-  Future<void> resume() async { await _call('resume'); }
+  Future<void> resume() async {
+    await _call('resume');
+  }
+
   @override
-  Future<void> skipToNext() async { await _call('next'); }
+  Future<void> skipToNext() async {
+    await _call('next');
+  }
+
   @override
-  Future<void> skipToPrevious() async { await _call('previous'); }
+  Future<void> skipToPrevious() async {
+    await _call('previous');
+  }
 }

@@ -117,3 +117,16 @@ flutter test --coverage
 ```
 
 Локально приложение может открыться без ключей, но облачные данные и операции Auth недоступны до настройки Supabase. В релизной сборке обязательные переменные проверяются.
+
+## Apple Music
+
+Musico has an Apple Music screen at `/apple-music`. The iOS client uses MusicKit; the web client loads Apple's hosted MusicKit JS SDK. Users authorize Apple directly inside the platform flow; Musico never receives Apple account passwords. Full catalog playback requires Apple Music access and an active subscription.
+
+Before enabling the web client, deploy the `music-kit-token` Supabase Edge Function and store these values as Edge Function secrets (never in `.env.local`, Flutter defines, or Git):
+
+```sh
+supabase secrets set APPLE_TEAM_ID=<team-id> APPLE_KEY_ID=<media-services-key-id> APPLE_PRIVATE_KEY="$(cat AuthKey_<key-id>.p8)" APPLE_ALLOWED_ORIGINS=http://localhost:55520,https://your-domain.example
+supabase functions deploy music-kit-token --no-verify-jwt
+```
+
+The configured origins must match the exact browser origin, including the port. If your local Flutter web server uses another port, add that origin before opening Apple Music. The function signs one-hour ES256 developer tokens, and the private key remains in Supabase. Create a MusicKit key for Media Services in Apple Developer. For iOS, enable the MusicKit App Service for the explicit App ID `com.just2alim.musico`; iOS MusicKit can generate its API developer token automatically after this capability is enabled. The user still needs to authorize Musico and have Apple Music catalog playback access.

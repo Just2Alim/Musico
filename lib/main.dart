@@ -24,6 +24,9 @@ import 'features/player/music_audio_handler.dart';
 import 'features/navigation/main_navigation_shell.dart';
 import 'features/venues/venues_screen.dart';
 import 'features/notifications/notifications_screen.dart';
+import 'features/apple_music/apple_music_controller.dart';
+import 'features/apple_music/apple_music_platform_gateway.dart';
+import 'features/apple_music/apple_music_screen.dart';
 import 'coursework/state_management_examples_screen.dart';
 import 'providers/audio_player_provider.dart';
 import 'providers/music_data_provider.dart';
@@ -208,6 +211,15 @@ class MusicoApp extends StatelessWidget {
         path: '/notifications',
         name: 'notifications',
         builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/apple-music',
+        name: 'apple-music',
+        builder: (_, __) => AppleMusicScreen(
+          controller: AppleMusicController(
+            kIsWeb ? appleMusicWebGateway : AppleMusicPlatformGateway(),
+          ),
+        ),
       ),
       GoRoute(
         path: '/coursework/state-management',

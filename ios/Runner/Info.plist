@@ -43,6 +43,8 @@
 	<string>Musico использует местоположение, чтобы показать концертные площадки рядом с вами.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Musico использует местоположение только для функции площадок поблизости.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Musico использует доступ к Apple Music, чтобы искать и воспроизводить музыку по вашему запросу.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

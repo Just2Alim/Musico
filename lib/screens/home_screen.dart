@@ -163,6 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Recent Playlists (2x2 grid)
                         const SizedBox(height: 16),
                         _buildRecentGrid(context),
+                        const SizedBox(height: 16),
+                        _buildAppleMusicCard(context),
                         if (musicProvider.errorMessage.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
@@ -323,6 +325,46 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  Widget _buildAppleMusicCard(BuildContext context) => Material(
+    color: const Color(0xFF261820),
+    borderRadius: BorderRadius.circular(22),
+    child: InkWell(
+      key: const Key('home-apple-music'),
+      onTap: () => context.push('/apple-music'),
+      borderRadius: BorderRadius.circular(22),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFF6B7D), Color(0xFF9B46F5)],
+                ),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Icon(Icons.apple, color: Colors.white, size: 28),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Apple Music', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  SizedBox(height: 4),
+                  Text('Ищи чарты и слушай свою музыку', style: TextStyle(color: AppTheme.mutedText, fontSize: 12)),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.accent),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _buildRecentlyPlayed(BuildContext context) {
     final musicProvider = Provider.of<MusicDataProvider>(context);

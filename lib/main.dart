@@ -151,7 +151,7 @@ class MusicoApp extends StatelessWidget {
         builder: (context, state, navigationShell) => MainNavigationShell(
           navigationShell: navigationShell,
           onBranchSelected: (index) {
-            if (index != 2) return;
+            if (index != 3) return;
             final music = context.read<MusicDataProvider>();
             // Indexed branches stay mounted; refresh data changed elsewhere.
             // Each provider operation reports failures in its observable state.
@@ -171,6 +171,15 @@ class MusicoApp extends StatelessWidget {
                 path: '/home',
                 name: 'home',
                 builder: (_, __) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/venues',
+                name: 'venues',
+                builder: (_, __) => const VenuesScreen(),
               ),
             ],
           ),
@@ -210,11 +219,6 @@ class MusicoApp extends StatelessWidget {
             ],
           ),
         ],
-      ),
-      GoRoute(
-        path: '/venues',
-        name: 'venues',
-        builder: (_, __) => const VenuesScreen(),
       ),
       GoRoute(
         path: '/notifications',

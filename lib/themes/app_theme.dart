@@ -4,35 +4,36 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  static const accent = Color(0xFF38D99A);
-  static const canvas = Color(0xFF0A0E0C);
-  static const surface = Color(0xFF141A17);
-  static const elevatedSurface = Color(0xFF1D2521);
-  static const mutedText = Color(0xFFA8B4AD);
-  static const outline = Color(0xFF303A34);
+  static const accent = Color(0xFFFF7359);
+  static const canvas = Color(0xFF171522);
+  static const surface = Color(0xFF211F2D);
+  static const elevatedSurface = Color(0xFF2C2939);
+  static const mutedText = Color(0xFFB8B3C7);
+  static const outline = Color(0xFF403B51);
 
   static ThemeData get lightTheme => forBrightness(Brightness.light);
   static ThemeData get darkTheme => forBrightness(Brightness.dark);
 
   static ThemeData forBrightness(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final background = isDark ? canvas : const Color(0xFFF5F8F6);
-    final panel = isDark ? surface : Colors.white;
-    final raised = isDark ? elevatedSurface : const Color(0xFFEAF0EC);
+    final background = isDark ? canvas : const Color(0xFFF5F0E7);
+    final panel = isDark ? surface : const Color(0xFFFFFCF7);
+    final raised = isDark ? elevatedSurface : const Color(0xFFECE5D9);
     final foreground = isDark
-        ? const Color(0xFFF4F7F5)
-        : const Color(0xFF17201A);
-    final secondaryText = isDark ? mutedText : const Color(0xFF66736B);
+        ? const Color(0xFFF8F2ED)
+        : const Color(0xFF272332);
+    final secondaryText = isDark ? mutedText : const Color(0xFF706A78);
     final scheme = ColorScheme.fromSeed(
       seedColor: accent,
       brightness: brightness,
       surface: panel,
       onSurface: foreground,
       primary: accent,
-      onPrimary: const Color(0xFF062016),
-      secondary: const Color(0xFFB8F36B),
-      onSecondary: const Color(0xFF182400),
-      outline: isDark ? outline : const Color(0xFFD2DDD5),
+      onPrimary: const Color(0xFF32150F),
+      secondary: const Color(0xFFB9B0FF),
+      onSecondary: const Color(0xFF211B49),
+      tertiary: const Color(0xFFB7DDF2),
+      outline: isDark ? outline : const Color(0xFFD9D0C2),
       error: const Color(0xFFFF6B70),
       onError: const Color(0xFF3B0003),
     );
@@ -161,7 +162,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: accent,
-          foregroundColor: const Color(0xFF062016),
+          foregroundColor: const Color(0xFF32150F),
           minimumSize: const Size(48, 50),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),

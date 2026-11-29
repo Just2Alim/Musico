@@ -36,7 +36,7 @@ void main() {
 
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFFF5F8F6),
+      AppTheme.lightTheme.scaffoldBackgroundColor,
     );
     expect(tester.takeException(), isNull);
 
@@ -45,7 +45,7 @@ void main() {
     );
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFFF5F8F6),
+      AppTheme.lightTheme.scaffoldBackgroundColor,
     );
     expect(tester.takeException(), isNull);
   });

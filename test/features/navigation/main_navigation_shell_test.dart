@@ -15,11 +15,11 @@ void main() {
     tester,
   ) async {
     await _pumpAtSize(tester, const Size(390, 844));
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byKey(const Key('musico-sound-dock')), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
 
     await _pumpAtSize(tester, const Size(844, 390));
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byKey(const Key('musico-sound-dock')), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
   });
 
@@ -43,22 +43,31 @@ void main() {
       await _pumpAtSize(tester, size, onBranchSelected: selections.add);
       expect(selections, isEmpty);
 
-      await tester.tap(find.text('Медиатека'));
+      await tester.tap(find.text('Коллекция').first);
       await tester.pumpAndSettle();
       expect(find.text('Library'), findsOneWidget);
 
-      await tester.tap(find.text('Поиск'));
+      await tester.tap(find.text('Поиск').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Медиатека'));
+      await tester.tap(find.text('Коллекция').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Медиатека'));
+      await tester.tap(find.text('Коллекция').first);
       await tester.pumpAndSettle();
 
-      expect(selections, [2, 1, 2, 2]);
+      expect(selections, [3, 2, 3, 3]);
       expect(find.text('Library'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('keeps concerts one tap away in the sound dock', (tester) async {
+    await _pumpAtSize(tester, const Size(390, 844));
+    await tester.tap(find.byTooltip('Афиша'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Venues'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpAtSize(
@@ -80,6 +89,14 @@ Future<void> _pumpAtSize(
           StatefulShellBranch(
             routes: [
               GoRoute(path: '/home', builder: (_, __) => const Text('Home')),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/venues',
+                builder: (_, __) => const Text('Venues'),
+              ),
             ],
           ),
           StatefulShellBranch(

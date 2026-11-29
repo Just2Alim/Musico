@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import '../themes/app_theme.dart';
-import '../core/responsive_breakpoints.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/player/playback_cubit.dart';
 import '../providers/music_data_provider.dart';
 import '../widgets/mini_player.dart';
@@ -16,12 +14,11 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
 
   @override
-  _HomeScreenState createState() => _HomeScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
-  bool _showAppBarBackground = false;
   static const _recommender = MusicRecommender();
 
   @override
@@ -44,26 +41,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_scrollController.hasClients &&
         _scrollController.position.extentAfter < 500) {
       context.read<MusicDataProvider>().loadMoreTracks();
-    }
-    if (_scrollController.offset > 80 && !_showAppBarBackground) {
-      setState(() {
-        _showAppBarBackground = true;
-      });
-    } else if (_scrollController.offset <= 80 && _showAppBarBackground) {
-      setState(() {
-        _showAppBarBackground = false;
-      });
-    }
-  }
-
-  String _getGreeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) {
-      return 'Доброе утро';
-    } else if (hour < 17) {
-      return 'Добрый день';
-    } else {
-      return 'Добрый вечер';
     }
   }
 
@@ -111,56 +88,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   parent: BouncingScrollPhysics(),
                 ),
                 slivers: [
-                  // App Bar
-                  SliverAppBar(
-                    backgroundColor: _showAppBarBackground
-                        ? theme.scaffoldBackgroundColor.withValues(alpha: 0.94)
-                        : Colors.transparent,
-                    floating: true,
-                    pinned: true,
-                    elevation: 0,
-                    expandedHeight: 100,
-                    flexibleSpace: FlexibleSpaceBar(
-                      title: Text(
-                        _getGreeting(),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 25,
-                          letterSpacing: -0.45,
-                        ),
-                      ),
-                      titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
-                    ),
-                    actions: [
-                      IconButton(
-                        tooltip: 'Концертные площадки',
-                        icon: const Icon(Icons.map_outlined),
-                        onPressed: () => context.push('/venues'),
-                      ),
-                      IconButton(
-                        tooltip: 'Аккаунт и настройки',
-                        icon: const Icon(Icons.notifications_none),
-                        onPressed: () {
-                          context.push('/notifications');
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.settings_outlined),
-                        onPressed: () => context.push('/account'),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                  ),
-
-                  // Main content
+                  SliverToBoxAdapter(child: _buildAtlasHeader(context)),
                   SliverPadding(
                     padding: EdgeInsets.symmetric(horizontal: contentInset),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
-                        // Recent Playlists (2x2 grid)
-                        const SizedBox(height: 16),
-                        _buildRecentGrid(context),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         _buildAppleMusicCard(context),
                         if (musicProvider.errorMessage.isNotEmpty)
                           Padding(
@@ -176,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Recently Played Tracks
                         const SizedBox(height: 32),
                         CategoryHeader(
-                          title: 'Недавно прослушано',
+                          title: '01   /   СНОВА В ЗВУКЕ',
                           onSeeAllPressed: () =>
                               context.go('/library?tab=history'),
                         ),
@@ -186,21 +119,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Made For You
                         const SizedBox(height: 32),
                         CategoryHeader(
-                          title: 'Подобрано для тебя',
+                          title: '02   /   ТВОЯ ЧАСТОТА',
                           onSeeAllPressed: () => context.go('/search'),
                         ),
                         const SizedBox(height: 16),
                         _buildRecommendations(context),
 
                         const SizedBox(height: 32),
-                        const CategoryHeader(title: 'Каталог музыки'),
+                        const CategoryHeader(
+                          title: '03   /   МУЗЫКАЛЬНЫЙ АРХИВ',
+                        ),
                         const SizedBox(height: 16),
                         _buildTrackCatalog(context),
 
                         // Popular Artists
                         const SizedBox(height: 32),
                         CategoryHeader(
-                          title: 'Популярные исполнители',
+                          title: '04   /   ИМЕНА НА РАДАРЕ',
                           onSeeAllPressed: () => context.go('/search'),
                         ),
                         const SizedBox(height: 16),
@@ -242,105 +177,120 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildRecentGrid(BuildContext context) {
-    // Curated entry points into the user's real library and catalog.
-    final items = [
-      {'name': 'Избранное', 'color': Colors.pink[800], 'icon': Icons.favorite},
-      {
-        'name': 'Недавно прослушано',
-        'color': Colors.indigo[600],
-        'icon': Icons.history,
-      },
-      {
-        'name': 'Найти музыку',
-        'color': Colors.orange[800],
-        'icon': Icons.search_rounded,
-      },
-      {
-        'name': 'Мои плейлисты',
-        'color': Colors.blue[600],
-        'icon': Icons.queue_music_rounded,
-      },
+  Widget _buildAtlasHeader(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    const months = [
+      'ЯНВАРЯ',
+      'ФЕВРАЛЯ',
+      'МАРТА',
+      'АПРЕЛЯ',
+      'МАЯ',
+      'ИЮНЯ',
+      'ИЮЛЯ',
+      'АВГУСТА',
+      'СЕНТЯБРЯ',
+      'ОКТЯБРЯ',
+      'НОЯБРЯ',
+      'ДЕКАБРЯ',
     ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) => GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: responsiveGridColumns(constraints.maxWidth),
-          childAspectRatio: constraints.maxWidth >= 1000 ? 3.2 : 2.5,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-        ),
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final color = items[index]['color'] as Color;
-          return Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              onTap: () {
-                switch (index) {
-                  case 0:
-                    context.go('/library?tab=favorites');
-                    break;
-                  case 1:
-                    context.go('/library?tab=history');
-                    break;
-                  case 2:
-                    context.go('/search');
-                    break;
-                  case 3:
-                    context.go('/library?tab=playlists');
-                    break;
-                }
-              },
-              borderRadius: BorderRadius.circular(18),
-              child: Ink(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      color.withValues(alpha: 0.86),
-                      color.withValues(alpha: 0.45),
-                    ],
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(12.0),
-                      child: Icon(
-                        items[index]['icon'] as IconData,
-                        color: Colors.white,
-                        size: 30,
-                      ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1320),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'MUSICO   /   SOUND ATLAS',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppTheme.accent,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.45,
                     ),
-                    Expanded(
-                      child: Text(
-                        items[index]['name'] as String,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Поиск музыки',
+                    onPressed: () => context.go('/search'),
+                    icon: const Icon(Icons.search_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Уведомления',
+                    onPressed: () => context.push('/notifications'),
+                    icon: const Icon(Icons.notifications_none_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Профиль и настройки',
+                    onPressed: () => context.go('/account'),
+                    icon: const Icon(Icons.person_outline_rounded),
+                  ),
+                ],
               ),
-            ),
-          );
-        },
+              const SizedBox(height: 15),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Слушай город\nпо-своему.',
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontSize: 36,
+                        height: .99,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.7,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    'АЛМАТЫ\n${now.day.toString().padLeft(2, '0')} / ${months[now.month - 1]}',
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .75,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _SoundAtlasCard(
+                onTap: () => context.go('/venues'),
+                reduceMotion: MediaQuery.of(context).disableAnimations,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _AtlasQuickLink(
+                    number: '01',
+                    title: 'Избранное',
+                    icon: Icons.favorite_rounded,
+                    onTap: () => context.go('/library?tab=favorites'),
+                  ),
+                  const SizedBox(width: 9),
+                  _AtlasQuickLink(
+                    number: '02',
+                    title: 'История',
+                    icon: Icons.history_rounded,
+                    onTap: () => context.go('/library?tab=history'),
+                  ),
+                  const SizedBox(width: 9),
+                  _AtlasQuickLink(
+                    number: '03',
+                    title: 'Плейлисты',
+                    icon: Icons.queue_music_rounded,
+                    onTap: () => context.go('/library?tab=playlists'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -560,10 +510,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.only(right: 12, bottom: 8),
                   child: Column(
                     children: [
-                      CircleAvatar(
+                      const CircleAvatar(
                         radius: 54,
                         backgroundColor: AppTheme.elevatedSurface,
-                        child: const Icon(
+                        child: Icon(
                           Icons.person,
                           size: 44,
                           color: AppTheme.mutedText,
@@ -589,6 +539,207 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class _SoundAtlasCard extends StatelessWidget {
+  const _SoundAtlasCard({required this.onTap, required this.reduceMotion});
+
+  final VoidCallback onTap;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      key: const Key('atlas-event-teaser'),
+      color: AppTheme.surface,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(30),
+        child: SizedBox(
+          height: 194,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(30),
+                child: CustomPaint(painter: _AtlasContours()),
+              ),
+              Positioned(
+                top: 15,
+                left: 17,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.canvas.withValues(alpha: .7),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(
+                    'CITY FREQUENCY    /    01',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppTheme.accent,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 19,
+                right: 19,
+                bottom: 16,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Площадки и\nживая афиша',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontSize: 25,
+                              fontWeight: FontWeight.w900,
+                              height: 1.02,
+                              letterSpacing: -.7,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            'Концерты — из официального Ticketon',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    AnimatedScale(
+                      scale: reduceMotion ? 1 : .96,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 900),
+                      curve: Curves.easeInOut,
+                      child: Container(
+                        width: 54,
+                        height: 54,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_outward_rounded,
+                          color: AppTheme.canvas,
+                          size: 25,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AtlasContours extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (var index = 0; index < 8; index++) {
+      final offset = index * 14.0;
+      final path = Path()
+        ..moveTo(size.width * .37 + offset, -15)
+        ..cubicTo(
+          size.width * .29 + offset,
+          size.height * .34,
+          size.width * .82 - offset * .3,
+          size.height * .56,
+          size.width * .66 - offset * .2,
+          size.height + 15,
+        );
+      paint.color = (index.isEven ? AppTheme.accent : const Color(0xFFB9B0FF))
+          .withValues(alpha: .14 - index * .009);
+      canvas.drawPath(path, paint);
+    }
+    paint
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: .055);
+    for (var index = 0; index < 5; index++) {
+      final x = size.width * .72 + index * 17.0;
+      canvas.drawLine(Offset(x, 0), Offset(x - 34, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _AtlasQuickLink extends StatelessWidget {
+  const _AtlasQuickLink({
+    required this.number,
+    required this.title,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String number;
+  final String title;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Material(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(17),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(17),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 9, 8, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    number,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppTheme.accent,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(icon, size: 16, color: AppTheme.accent),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _RecommendationCard extends StatelessWidget {

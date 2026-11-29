@@ -21,10 +21,12 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
   которому нужен Gradle 9.3.1, тогда как проект на AGP 8.13.2 использует Gradle
   8.13. Workflows закреплены на локально проверенном Flutter 3.41.6, а Supabase
   public Variables добавлены в репозиторий; новый GitHub run ещё ожидается.
-- Свежая локальная проверка: 164 теста прошли, line coverage 87.6% (порог gate
-  80%); `flutter analyze --no-fatal-infos` завершился без ошибок и warnings,
-  остались только 370 info-level lint suggestions; Dart format и `git diff
-  --check` прошли.
+- Перед текущим коммитом venue widget tests прошли отдельно (3/3). Полный
+  pre-push suite завершился успешно: 167 тестов; line coverage до добавления
+  новых venue cases была 87.6% (порог gate 80%). `flutter analyze
+  --no-fatal-infos` ранее завершился без ошибок и warnings, остались только 370
+  info-level lint suggestions; форматирование новых тестов применено, diff check
+  выполняется Git hook вместе с тестовым прогоном.
 - `flutter build apk --debug` проходит локально после переустановки неполного NDK
   и восстановления повреждённых Gradle transforms. Подписанный obfuscated
   `flutter build appbundle --release` завершился успешно; локальная подпись AAB проверена
@@ -116,6 +118,7 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
 - Проверить на физическом Android: запуск APK, фоновое воспроизведение и lock-screen controls, датчик встряхивания, батарейный MethodChannel, разрешение геолокации.
 - Установить полный Xcode и проверить iOS сборку, audio background mode, карту и OAuth. Сейчас `xcodebuild` недоступен, так как активны только Command Line Tools; iOS MethodChannel батареи нет.
 - Снять реальные DevTools Performance/Memory показатели «до/после» и скриншоты на телефоне/планшете; не заменять их вымышленными числами.
-- Удалённый GitHub Actions run/artifact не подтверждён и появится только после push в GitHub.
+- GitHub Actions для последнего push `64a2fcf` ещё выполняется; проверьте итог
+  `verify` и `integration` jobs и наличие debug APK artifact после завершения.
 - Перед магазином проверить доступность bundle ID в Play Console, сохранить отдельную резервную копию `android/app/upload-keystore.jks` и `android/key.properties`, заполнить юридические поля privacy policy/store listing, сделать скриншоты и пройти Play Console internal testing. Аккаунта магазина в текущей сессии нет.
 - Финальная презентация и устная защита должны быть выполнены студентом; сценарий подготовки предоставлен в `docs/PRESENTATION_SCRIPT_RU.md`.

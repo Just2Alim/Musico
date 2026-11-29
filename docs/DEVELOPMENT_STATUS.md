@@ -15,17 +15,19 @@ Realtime используются вместо Firebase Auth/Firestore. Realtime
 - Android и iOS реализуют контракт `app.musico/device/getBatteryLevel`;
   Android MethodChannel проверен интеграционным тестом на эмуляторе Android 15
   API 35 (значение 0–100). Физическое устройство и iOS не проверены.
-- Добавлен ручной workflow подписанного obfuscated AAB. Обычный Flutter CI уже
-  запускался, но последний публичный run завершился ошибкой в debug APK и
-  Android emulator runner. Подробные job logs недоступны без GitHub auth. CI
-  обновлён, чтобы debug build получал Supabase public defines, а integration job
-  запускался при заданных GitHub repository Variables.
+- Добавлен ручной workflow подписанного obfuscated AAB. В GitHub Actions
+  настроены публичные variables Supabase URL и publishable key. Анализ логов
+  последнего failed run показал конкретную причину: CI взял Flutter 3.50.1,
+  которому нужен Gradle 9.3.1, тогда как проект на AGP 8.13.2 использует Gradle
+  8.13. Workflows закреплены на локально проверенном Flutter 3.41.6, а Supabase
+  public Variables добавлены в репозиторий; новый GitHub run ещё ожидается.
 - Свежая локальная проверка: 164 теста прошли, line coverage 87.6% (порог gate
   80%); `flutter analyze --no-fatal-infos` завершился без ошибок и warnings,
   остались только 370 info-level lint suggestions; Dart format и `git diff
   --check` прошли.
-- `flutter build apk --debug` и подписанный obfuscated
-  `flutter build appbundle --release` прошли; локальная подпись AAB проверена
+- `flutter build apk --debug` проходит локально после переустановки неполного NDK
+  и восстановления повреждённых Gradle transforms. Подписанный obfuscated
+  `flutter build appbundle --release` завершился успешно; локальная подпись AAB проверена
   `jarsigner` (сертификат self-signed, как обычно для локального upload key).
 - `flutter build web --release` также завершился успешно с конфигурацией
   Supabase из локального игнорируемого `.env.local`.

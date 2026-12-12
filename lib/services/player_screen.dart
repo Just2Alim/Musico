@@ -203,7 +203,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                       );
                     },
                   ),
-                  if (track.source == 'supabase')
+                  if (track.isUserLibraryTrack)
                     Consumer<AudioPlayerAlternativeProvider>(
                       builder: (context, provider, child) {
                         return ListTile(
@@ -256,7 +256,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                       _showTrackInfoDialog(context, track);
                     },
                   ),
-                  if (track.source == 'supabase')
+                  if (track.isUserLibraryTrack)
                     ListTile(
                       leading: const Icon(Icons.playlist_add),
                       title: const Text('Добавить в плейлист'),

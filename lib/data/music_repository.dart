@@ -27,11 +27,24 @@ class MusicRepository implements VenueRepository {
         'Supabase is not configured. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.',
       ));
 
-  Map<String, dynamic> _trackRow(Map<String, dynamic> row) => {
-    ...row,
-    'coverImageUrl': row['cover_image_url'],
-    'audioFileUrl': row['audio_file_url'],
-  };
+  Future<Map<String, dynamic>> _trackRow(Map<String, dynamic> row) async {
+    final ownerId = row['owner_id']?.toString();
+    final isPersonal =
+        ownerId != null && ownerId == client.auth.currentUser?.id;
+    final audioPath = row['audio_file_url']?.toString() ?? '';
+    final audioUrl = isPersonal
+        ? await client.storage
+              .from('personal-track-audio')
+              .createSignedUrl(audioPath, 60 * 60 * 24 * 7)
+        : audioPath;
+    return {
+      ...row,
+      'coverImageUrl': row['cover_image_url'],
+      'audio_file_url': audioUrl,
+      'audioFileUrl': audioUrl,
+      'source': isPersonal ? 'personal' : 'supabase',
+    };
+  }
 
   Map<String, dynamic> _playlistRow(Map<String, dynamic> row) {
     final relation = row['playlist_tracks'];
@@ -56,7 +69,12 @@ class MusicRepository implements VenueRepository {
         supabaseUrl!.isNotEmpty &&
         publishableKey != null &&
         publishableKey!.isNotEmpty) {
-      return _fetchTracksOverRest(query: query, from: from, limit: limit);
+      final rows = await _fetchTracksOverRest(
+        query: query,
+        from: from,
+        limit: limit,
+      );
+      return Future.wait(rows.map(_trackRow));
     }
     var request = client.from('tracks').select();
     if (query != null && query.trim().isNotEmpty) {
@@ -67,7 +85,7 @@ class MusicRepository implements VenueRepository {
         .order('created_at', ascending: false)
         .range(from, from + limit - 1)
         .timeout(_requestTimeout);
-    return List<Map<String, dynamic>>.from(result).map(_trackRow).toList();
+    return Future.wait(List<Map<String, dynamic>>.from(result).map(_trackRow));
   }
 
   /// Fetches one track independently of the paginated catalogue.
@@ -83,7 +101,7 @@ class MusicRepository implements VenueRepository {
         limit: 1,
         id: id,
       );
-      return rows.isEmpty ? null : rows.first;
+      return rows.isEmpty ? null : _trackRow(rows.first);
     }
     final row = await client
         .from('tracks')
@@ -144,7 +162,7 @@ class MusicRepository implements VenueRepository {
     }
     return decoded
         .whereType<Map>()
-        .map((row) => _trackRow(Map<String, dynamic>.from(row)))
+        .map((row) => Map<String, dynamic>.from(row))
         .toList(growable: false);
   }
 
@@ -225,11 +243,11 @@ class MusicRepository implements VenueRepository {
         .select('position, tracks(*)')
         .eq('playlist_id', playlistId)
         .order('position', ascending: true);
-    return rows
-        .map(
-          (row) => _trackRow(Map<String, dynamic>.from(row['tracks'] as Map)),
-        )
-        .toList();
+    return Future.wait(
+      rows.map(
+        (row) => _trackRow(Map<String, dynamic>.from(row['tracks'] as Map)),
+      ),
+    );
   }
 
   Future<int> createPlaylist(
@@ -330,13 +348,14 @@ class MusicRepository implements VenueRepository {
         .select('created_at, tracks(*)')
         .eq('user_id', userId)
         .order('created_at', ascending: false);
-    return rows
-        .map(
-          (row) =>
-              _trackRow(Map<String, dynamic>.from(row['tracks'] as Map))
-                ..['isLiked'] = true,
-        )
-        .toList();
+    return Future.wait(
+      rows.map((row) async {
+        final track = await _trackRow(
+          Map<String, dynamic>.from(row['tracks'] as Map),
+        );
+        return {...track, 'isLiked': true};
+      }),
+    );
   }
 
   Future<List<Map<String, dynamic>>> recentlyPlayed({int limit = 10}) async {
@@ -348,10 +367,10 @@ class MusicRepository implements VenueRepository {
         .eq('user_id', userId)
         .order('listened_at', ascending: false)
         .limit(limit);
-    return rows
-        .map(
-          (row) => _trackRow(Map<String, dynamic>.from(row['tracks'] as Map)),
-        )
-        .toList();
+    return Future.wait(
+      rows.map(
+        (row) => _trackRow(Map<String, dynamic>.from(row['tracks'] as Map)),
+      ),
+    );
   }
 }

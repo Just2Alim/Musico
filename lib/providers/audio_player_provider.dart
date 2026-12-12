@@ -37,6 +37,8 @@ class Track {
   @JsonKey(name: 'source_url')
   final String? sourceUrl;
 
+  bool get isUserLibraryTrack => source == 'supabase' || source == 'personal';
+
   const Track({
     required this.id,
     required this.name,
@@ -428,7 +430,7 @@ class AudioPlayerAlternativeProvider
       _isPlaying = true;
       _isLoading = false;
       notifyListeners();
-      if (refreshFavorite && track.source == 'supabase') {
+      if (refreshFavorite && track.isUserLibraryTrack) {
         await _hydrateFavorite(track.id, request, favoriteRequest);
       }
     } catch (e) {
@@ -504,7 +506,7 @@ class AudioPlayerAlternativeProvider
   }
 
   void recordListening({bool completed = false}) async {
-    if (_currentTrack == null || _currentTrack!.source != 'supabase') return;
+    if (_currentTrack == null || !_currentTrack!.isUserLibraryTrack) return;
 
     try {
       print(
@@ -523,7 +525,7 @@ class AudioPlayerAlternativeProvider
   Future<void> toggleFavorite() async {
     final track = _currentTrack;
     if (track == null) return;
-    if (track.source != 'supabase') {
+    if (!track.isUserLibraryTrack) {
       _errorMessage =
           'Этот трек можно слушать, но сохранить в библиотеку можно только треки каталога Musico.';
       notifyListeners();

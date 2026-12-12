@@ -32,14 +32,21 @@ class MusicRepository implements VenueRepository {
     final isPersonal =
         ownerId != null && ownerId == client.auth.currentUser?.id;
     final audioPath = row['audio_file_url']?.toString() ?? '';
+    final coverPath = row['cover_image_url']?.toString();
     final audioUrl = isPersonal
         ? await client.storage
               .from('personal-track-audio')
               .createSignedUrl(audioPath, 60 * 60 * 24 * 7)
         : audioPath;
+    final coverUrl = isPersonal && coverPath != null && coverPath.isNotEmpty
+        ? await client.storage
+              .from('personal-track-audio')
+              .createSignedUrl(coverPath, 60 * 60 * 24 * 7)
+        : coverPath;
     return {
       ...row,
-      'coverImageUrl': row['cover_image_url'],
+      'cover_image_url': coverUrl,
+      'coverImageUrl': coverUrl,
       'audio_file_url': audioUrl,
       'audioFileUrl': audioUrl,
       'source': isPersonal ? 'personal' : 'supabase',
